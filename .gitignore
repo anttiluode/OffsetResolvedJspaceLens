@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+runs/smoke/
+runs/**/slices.pt
+runs/**/extract_ckpt.pt*
