@@ -52,7 +52,7 @@ def contexts(n_passages, touts=TOUTS):
     return [(p, t) for p in range(n_passages) for t in touts]
 
 
-def extract(model, ctx_ids, depth_layers, rows=16, touts=TOUTS, ckpt=None, log=print, save_every=8):
+def extract(model, ctx_ids, depth_layers, rows=16, touts=TOUTS, ckpt=None, log=print, save_every=4):
     """Returns (acc_tot, acc_A, n_tot, n_A): CPU float32 tensors of shape (n_depths, 2*nbins, d, d),
     SUMS over contexts. acc[k, j] row i = sum over contexts of the row-i Jacobian slice j at depth k.
     Half A = even passages. Resumes from `ckpt` if it exists."""
@@ -75,6 +75,7 @@ def extract(model, ctx_ids, depth_layers, rows=16, touts=TOUTS, ckpt=None, log=p
     outs = []
     hooks = [lay.register_forward_hook(lambda m, i, o: outs.append(out_tensor(o))) for lay in layers]
     t0 = time.time()
+    best, slow = None, 0
     try:
         for ci in range(start, len(ctxs)):
             p, tout = ctxs[ci]
@@ -83,27 +84,54 @@ def extract(model, ctx_ids, depth_layers, rows=16, touts=TOUTS, ckpt=None, log=p
                 e = emb(ids)
             T = e.shape[1]
             W = weight_matrix(tout, T, dev)
-            for i0 in range(0, d, rows):
+            i0 = 0
+            while i0 < d:
                 r = min(rows, d - i0)
-                x = e.expand(r, T, d).clone().requires_grad_(True)
+                tp = time.time()
+                try:
+                    x = e.expand(r, T, d).clone().requires_grad_(True)
+                    outs.clear()
+                    base(inputs_embeds=x, use_cache=False)
+                    hs = [x] + outs[:-1]
+                    idx = torch.arange(r, device=dev)
+                    loss = outs[-1][idx, tout, i0 + idx].float().sum()
+                    grads = torch.autograd.grad(loss, [hs[l] for l in depth_layers])
+                    sums = [torch.einsum("rtd,ct->crd", g.float(), W).cpu() for g in grads]
+                except torch.cuda.OutOfMemoryError:
+                    outs.clear()
+                    torch.cuda.empty_cache()
+                    if rows <= 1:
+                        raise
+                    rows = max(1, rows // 2)
+                    log(f"    out of GPU memory: rows per pass -> {rows} (same result, more passes)")
+                    continue
                 outs.clear()
-                base(inputs_embeds=x, use_cache=False)
-                hs = [x] + outs[:-1]
-                idx = torch.arange(r, device=dev)
-                loss = outs[-1][idx, tout, i0 + idx].float().sum()
-                grads = torch.autograd.grad(loss, [hs[l] for l in depth_layers])
-                for k, g in enumerate(grads):
-                    s = torch.einsum("rtd,ct->crd", g.float(), W).cpu()
-                    acc_tot[k, :, i0:i0 + r, :] += s
+                for k, sk in enumerate(sums):
+                    acc_tot[k, :, i0:i0 + r, :] += sk
                     if p % 2 == 0:
-                        acc_A[k, :, i0:i0 + r, :] += s
+                        acc_A[k, :, i0:i0 + r, :] += sk
+                i0 += r
+                # Watchdog: on Windows a GPU that runs out of its own memory silently borrows system RAM
+                # and gets ~40x slower. Rows per pass do not change the result, only memory and speed,
+                # so if a pass is far slower per row than the best seen, halve the rows.
+                per_row = (time.time() - tp) / r
+                best = per_row if best is None else min(best, per_row)
+                slow = slow + 1 if per_row > 4 * best else 0
+                if slow >= 3 and rows > 2:
+                    rows //= 2
+                    slow = 0
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
+                    log(f"    passes became {per_row / best:.0f}x slower per row than the best so far "
+                        f"(GPU memory spilling into system RAM, or another program using the GPU): rows per "
+                        f"pass -> {rows}. Same result. Closing other GPU programs helps.")
             n_tot += 1
             n_A += int(p % 2 == 0)
             done = ci + 1
             el = (time.time() - t0) / 60
             eta = el / (done - start) * (len(ctxs) - done)
             log(f"    context {done}/{len(ctxs)} (passage {p}, output position {tout})  "
-                f"{el:.1f} min this session, eta {eta:.0f} min")
+                f"{el:.1f} min this session, eta {eta:.0f} min, rows per pass {rows}")
             if ckpt and (done % save_every == 0 or done == len(ctxs)):
                 torch.save({"tot": acc_tot, "A": acc_A, "done": done, "n": n_tot, "nA": n_A}, ckpt + ".tmp")
                 os.replace(ckpt + ".tmp", ckpt)

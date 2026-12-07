@@ -78,7 +78,7 @@ The last line runs everything: Qwen3-1.7B, SmolLM2-1.7B, OLMo-2-1B, then the cro
 hours on the 3060, untimed. Most of it is the extraction, 64 contexts × 128 backward passes per model; the log prints
 an ETA after every context.
 
-- **Stop it any time and run the same command again.** The extraction checkpoints every 8 contexts, and finished
+- **Stop it any time and run the same command again.** The extraction checkpoints every 4 contexts, and finished
   stages are skipped. If one model fails, the run logs the error and goes on to the next.
 - **Disk:** the checkpoint needs about 10 GB while a model extracts (deleted afterwards); each model keeps a 1.8 GB
   `slices.pt` (git-ignored). RAM: about 5 GB for the accumulators.

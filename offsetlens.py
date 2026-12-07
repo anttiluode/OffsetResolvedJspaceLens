@@ -1,7 +1,7 @@
 """Offset-resolved J-space lens: is the turn a changing mix of NOW and LATER? (P31-P34)
 
 ONE command runs everything, for all three models, and can be stopped and restarted at any point
-(the lens extraction checkpoints every 8 contexts; finished stages are skipped):
+(the lens extraction checkpoints every 4 contexts; finished stages are skipped):
 
     python offsetlens.py                          # Qwen3-1.7B, SmolLM2-1.7B, OLMo-2-1B, then the cross-model test
     python offsetlens.py --models Qwen/Qwen3-1.7B # one model
