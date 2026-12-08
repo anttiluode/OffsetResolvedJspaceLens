@@ -1,0 +1,585 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{3pt}
+
+\newcommand{\holds}{\textcolor[HTML]{2E7D32}{holds}}
+\newcommand{\fails}{\textcolor[HTML]{C62828}{fails}}
+\newcommand{\mixed}{\textcolor[HTML]{B26A00}{mixed}}
+\newcommand{\ie}{i.e.\ }
+
+\title{Now and Later in the Jacobian Lens:\\[2pt]
+\large A pre-registered study of depth, time and relay heads in three small language models}
+\author{Antti Luode\\ \small PerceptionLab, Helsinki\\[4pt]
+\small with Claude (Opus 5.5, Anthropic); design review by Sol (ChatGPT) and Neon (Gemini)}
+\date{December 8, 2026 \quad\textit{(working paper, not peer reviewed)}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The Jacobian lens (J-lens) of a language model gives every word a direction at every layer: the direction that most
+raises the word's probability downstream. The lens adds up a word's pull on the \emph{next} token and on \emph{every
+later} token. We split it by token offset into a ``now'' part ($\tau=0$) and a ``later'' part ($\tau\ge 1$) in three
+independently trained open models (Qwen3-1.7B, SmolLM2-1.7B, OLMo-2-1B), with every test written down before it ran
+and judged by a two-of-three-models rule. Five things held. (1)~The balance between the two parts follows the same
+depth schedule in all three models: the lens is about 19--27\% ``now'' near the input and 72--85\% near the output.
+(2)~The two directions do different things when pushed: ``now'' wins at the next token, ``later'' wins 5--16 tokens
+ahead. (3)~A push's reach shrinks with depth. (4)~About half or more of the immediate effect stays in the pushed
+position's own column, while the delayed effect crosses positions only through attention, and eight heads carry
+58--70\% of it (random heads in the same layers: 0--3\%). (5)~Those heads' value--output weights pass the ``later''
+direction on at 1.5--2.1$\times$ the rate of a random direction and the ``now'' direction no better than random heads
+do; their exact writes preserve which word was pushed. Several ideas failed: one push does not make a model
+\emph{say} a word later; the 70$^\circ$ turn of word directions through depth is not a cross-fade of ``now'' and
+``later''; and an earlier result, that words can be recognised in another model by how they move through depth, is
+reproduced, and exceeded, by words that do no word-specific moving at all. We also report a memory module built on the
+lens's geometry that failed all three of its predictions. All results come from a single 12\,GB consumer GPU; code,
+run logs and the full list of corrections are public.
+\end{abstract}
+
+%=====================================================================================================
+\section{Introduction}
+
+Gurnee et al.~\cite{gurnee2026} introduced the J-lens: for a layer $\ell$, average over positions the Jacobian of the
+final residual stream with respect to layer $\ell$, summed over all later positions,
+\begin{equation}
+J_\ell \;=\; \mathbb{E}_p \sum_{\tau\ge 0} \frac{\partial h_{L,\,p+\tau}}{\partial h_{\ell,\,p}},
+\qquad v_w(\ell) = u_w^{\top} J_\ell ,
+\label{eq:lens}
+\end{equation}
+where $u_w$ is word $w$'s unembedding row with the final normalisation gain folded in. $v_w(\ell)$ is the direction at
+layer $\ell$ that raises $w$ downstream. Ostrow et al.~\cite{ostrow2026} showed that the lens is a coherence filter:
+it favours directions that grow through depth and stay steady across token lags and contexts. Murphy and
+Brostow~\cite{murphy2026} used J-space to test the Platonic representation hypothesis~\cite{huh2024} across models.
+
+This paper reports a four-day series (December 5--8, 2026) of experiments on that lens in three small open models. It started with a
+geometric question (do some words' lens directions hold still through depth while others turn?), went through a
+failed attempt to use the turning as a memory, and ended with a question about Eq.~\eqref{eq:lens} itself: the sum
+over $\tau$ mixes the word's pull on the next token with its pull on every later token. If those two pulls point in
+different directions and their balance shifts with depth, the averaged vector will appear to turn. We split the
+lens by offset (Section~\ref{sec:offset}), test what each part does when pushed (Sections~\ref{sec:steer}
+and~\ref{sec:reach}), and trace the delayed part to a handful of attention heads, first by intervention and then
+in their weights (Section~\ref{sec:relay}).
+
+\paragraph{How the work was done.} Every prediction was written into the code and the repository before the run that
+tested it, with a threshold and a rule that it must hold in at least two of the three model families. When a test
+turned out to be flawed we say so and do not count it; when a later result changed the reading of an earlier one we
+record the correction (Section~\ref{sec:corrections}). Table~\ref{tab:ledger} lists every prediction and its verdict.
+
+\paragraph{Contributions.}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item An offset-resolved J-lens, exact (checked against finite differences), and the finding that its now/later
+balance follows one depth schedule in three model families.
+\item Causal evidence that the ``now'' and ``later'' directions do different things, and that the reach of a push
+shrinks with depth.
+\item A small set of attention heads that carry the delayed effect, identified by gradient attribution on one half of
+the words and confirmed by restoring them on the other half; then confirmed again from the weights alone, and on
+exact value changes, including whether the word's identity survives.
+\item Negative results: no ``plant a word for later'' with one push; no cross-fade explanation of the depth turn; a
+rotation memory that carries nothing a model can use; and a correction to an earlier cross-model identification
+result.
+\end{itemize}
+
+%=====================================================================================================
+\section{Related work}
+
+\textbf{Lenses.} The logit lens and tuned lens read hidden states through the unembedding; the J-lens instead uses
+the model's own Jacobian~\cite{gurnee2026}, and its theory~\cite{ostrow2026} explains which directions it keeps.
+\textbf{Looking ahead.} Pal et al.~\cite{pal2023} showed that a single hidden state predicts tokens several positions
+ahead. Wu et al.~\cite{wu2024} asked whether models \emph{plan} for future tokens (``pre-caching'') or whether
+features computed for the present happen to help later (``breadcrumbs''), and found mostly breadcrumbs in small
+models. Our offset split is a measurement of sensitivity, not of what training optimised for, so it cannot by itself
+separate the two (Section~\ref{sec:discussion}). \textbf{Shared geometry.} Huh et al.~\cite{huh2024} proposed that
+models converge on a shared representation; Murphy and Brostow~\cite{murphy2026} tested this in J-space; we compare
+models through anchor words, which is the relative-representations method of Moschella et al.~\cite{moschella2023}.
+\textbf{Interventions.} Pushing a direction into the residual stream is activation steering~\cite{turner2023};
+function vectors~\cite{todd2024} are the closest earlier work on operations as vectors. Restoring a component's clean
+activation is activation patching~\cite{meng2022}; ranking heads by a first-order estimate is attribution
+patching~\cite{syed2023}. Attention is the only path between positions in a transformer~\cite{elhage2021}, which
+makes some of our controls exact.
+
+%=====================================================================================================
+\section{Setup}
+\label{sec:setup}
+
+\textbf{Models.} Qwen3-1.7B~\cite{qwen3}, SmolLM2-1.7B~\cite{smollm2} and OLMo-2-1B~\cite{olmo2}, frozen, in
+bfloat16, on one NVIDIA RTX 3060 (12\,GB).
+
+\textbf{The broad lens.} As in Murphy and Brostow~\cite{murphy2026}: 32 WikiText-103~\cite{merity2016} validation
+paragraphs, 144 tokens each, the first 16 positions not used as sources (attention sinks~\cite{ostrow2026}), in two
+halves of 16 (even and odd passages). Split-half cosine of word vectors at mid depth is 0.93--0.98.
+
+\textbf{The offset-resolved lens.} The same 32 passages, two output positions $t\in\{111,143\}$ per passage. One
+backward pass from $h_{L,t}$ reaches $h_{\ell,t-\tau}$ for every $\tau$ and every layer at once; $d$ such passes
+(one per row of the identity, batched) give the full Jacobian slices. Offsets are binned as
+$\tau = 0 \mid 1 \mid 2\text{--}4 \mid 5\text{--}16 \mid 17\text{--}48 \mid 49\text{--}95$, at 12 relative depths
+$0.10,\dots,0.95$. Each bin is kept \emph{weighted} by $(128-\tau)/128$, its share of the broad lens (so the bins add
+up to it, apart from offsets above 95, about 6\% of the weight), and \emph{unweighted}, the average pull per position.
+Every slice was checked against finite differences (worst error 0.14\%). The summed slices agree with the broad lens at
+cosine 0.90--1.00 from mid depth on and 0.49--0.80 at the first depths, where the dropped offsets and the two output
+positions matter most. We write $\mathrm{now}_w(\ell)$ for the $\tau=0$ slice and $\mathrm{later}_w(\ell)$ for the sum
+of the others, so $v_w(\ell)\approx \mathrm{now}_w(\ell)+\mathrm{later}_w(\ell)$.
+
+\textbf{Words.} 2{,}758 single-token words shared by all three tokenizers, 256 anchor words for cross-model
+comparison, and 200 test words for the steering experiments, split in halves where heads are selected on one half and
+tested on the other.
+
+\textbf{Pushes.} A unit direction scaled to $c\cdot\overline{|h_\ell|}$ is added at one position $p$ of held-out text
+(12 WikiText paragraphs, $p\in\{40,80\}$, 24 contexts). The dose $c=0.8$ was chosen on separate calibration words so
+that the full lens direction's median next-token lift is closest to 3 nats. The lift is the change in the word's log
+probability at output $p$ (``next token'') and averaged over outputs $p+5,\dots,p+16$ (``later''), with the text after
+$p$ unchanged. The push layer is at depth 0.33: layer 9 in Qwen3, 8 in SmolLM2, 5 in OLMo-2.
+
+\textbf{Statistics.} 95\% intervals are percentile bootstraps over words (or over scene pairs, or articles, as
+stated). A prediction holds if it holds in at least two of three models unless stated otherwise.
+
+%=====================================================================================================
+\section{Background: what the turning study found}
+\label{sec:mqc}
+
+Before the offset split, we measured how word directions move through depth with the broad lens (full details in
+the MathematicalQualiaClaude2 repository). Word groups come from WordNet~\cite{miller1995}. For three bands of layers we fitted the best rotation between bands around
+a closed loop; a word's \emph{lap turn} is how far its direction comes back turned. The main results:
+
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \textbf{The loop nearly closes.} Carrying the word map up three bands and back gives $\tfrac1k\operatorname{tr}H =
+0.997$ in Qwen3: layers are close to rotations of one another.
+\item \textbf{``Things hold still'' survives only in its literal form.} With hand-picked lists, mental nouns turned more
+than concrete nouns in the middle of all three models (P11, AUC 0.62 / 0.78 / 0.67; Qwen3 passed by 0.001). At scale,
+with WordNet supersenses on held-out words and frequency, norm and lens reliability controlled, the mental-noun claim
+failed (P13, 1 of 3; P14, 0 of 3). What held was that the three models \emph{agree} on which words turn (P15,
+Spearman 0.32--0.37 on residual turns, all pairs): physical things (food, objects, substances, artifacts) turn least
+and verbs turn most, not explained by number of word senses.
+\item \textbf{The fitted rotation steers.} A direction borrowed from an earlier layer works poorly at a later one
+(transfer ratio 0.55 / 0.76 / 0.72 of the layer's own direction); carried through the rotation fitted on ~3{,}700
+\emph{other} words it works at 0.96 / 0.91 / 0.95, while the same rotation angles in random planes give 0.22 / 0.33 /
+0.35 (P22, P23 hold 3 of 3). Static versus changing words made no practical difference to transfer (P20 holds 2 of 3
+by margins of 0.8--2.4 points, reversed in Qwen3; P21 fails).
+\item \textbf{Words can be recognised across models by how they move} (P18, P19, 6 of 6 model pairs): top-1
+identification among 2{,}758 words from the \emph{change} of a word's relations to the anchors across depth, with its
+net displacement removed, was 6--35\% against a chance level of 0.036\%. Section~\ref{sec:p33} shows that this does not
+mean what we first thought.
+\end{itemize}
+
+\subsection{A rotation memory that carried nothing}
+\label{sec:rotmem}
+
+If the loop nearly closes in a frozen model, a memory that stores how the J-space state \emph{turned} from token to
+token could leave a trace. We built one: at three depths, the J-space state is projected onto a 32-dimensional frame
+learned by Oja's subspace rule; the memory accumulates the skew-symmetric bivector $y_t y_{t-1}^\top - y_{t-1}y_t^\top$
+and reads it back as a rotation $\exp(\theta\Omega)$, sent down to an early layer through the fitted inter-layer
+rotation. The test: Qwen3-1.7B reads 1{,}024-token WikiText-103 articles in 128-token windows that cannot see each
+other (the cut costs 0.536 nats/token), with a small trained adapter shared by all conditions. Predictions: rotation
+beats a vector memory of the same size (P28), the planes matter (P29), and ``how'' adds to ``where'' (P30), each by at
+least 5\% of the window gap.
+
+All three failed (Table~\ref{tab:rotmem}). A vector memory beat the rotation; the rotation and the same angles in
+random planes were identical to four decimals. What crossed the cut was \emph{where} the text was: a slowly drifting
+context vector closed 3.1\% of the gap, almost all of it in the first tokens after the cut. On ordinary prose, the
+token-to-token turning of the J-space state looks like local churn. The no-memory adapter alone recovered 0.19
+nats/token, also in the first window, which has no previous window, so it is domain adaptation, not memory.
+
+\begin{table}[t]
+\centering\small
+\caption{Rotation memory, Qwen3-1.7B, held-out loss on windows 2+ (240 blocks, 109 articles). Gap = 0.536 nats/token.}
+\label{tab:rotmem}
+\begin{tabular}{lcc}
+\toprule
+condition & loss & share of the window gap closed beyond the adapter \\
+\midrule
+adapter (no memory) & 3.0526 & --- \\
+where (drifting context) & 3.0361 & 3.1\% \\
+vector & 3.0425 & 1.9\% \\
+rotation & 3.0503 & 0.4\% \\
+rotation, random planes & 3.0503 & 0.4\% \\
+where + vector & 3.0333 & 3.6\% \\
+where + rotation & 3.0352 & 3.2\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================================================
+\section{The offset-resolved lens}
+\label{sec:offset}
+
+\subsection{One depth schedule in three models}
+
+Figure~\ref{fig:schedule} shows the share of the lens that sits at $\tau=0$. It rises from 0.19 / 0.25 / 0.27 at depth
+0.10 to 0.85 / 0.80 / 0.72 at depth 0.95 (Qwen3 / SmolLM2 / OLMo-2). The fitted mixing angle between each word's
+fixed now- and later-directions (0$^\circ$ = all now, 90$^\circ$ = all later) goes from 81 / 67 / 59$^\circ$ to 10 / 17 /
+17$^\circ$. Per position, the pull on far offsets collapses with depth while the pull on the next token falls much less
+(Qwen3: offsets 49--95 about 150$\times$ weaker at the last depth than at the first; the next token about 3$\times$).
+Early layers write mostly for later; late layers write for now.
+
+The two directions are nearly orthogonal early on (median angle 87 / 90 / 88$^\circ$ at depth 0.10) and converge
+deeper (59--70$^\circ$ / 48$^\circ$ / 58$^\circ$ at the last depths). Words whose now- and later-directions agree most
+are content words (\emph{kids, research, teachers, options, images, funding}); words where they differ most are
+function words and pronouns (\emph{the, them, they, him, that, those}), numbers, code tokens and word pieces. Words
+whose appearance is decided by topic point the same way now and later; words decided by grammar or local form do not.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/schedule.pdf}
+\caption{The depth schedule. Left: share of the J-lens at $\tau=0$ (``now''). Right: fitted mixing angle between each
+word's fixed now- and later-directions, one angle per depth fitted on half the words.}
+\label{fig:schedule}
+\end{figure}
+
+\subsection{The turn is not a cross-fade (P32 fails)}
+
+If the 70$^\circ$ turn of word directions through depth were only a shifting blend of two fixed directions, a model
+with two fixed directions per word and one mixing angle per depth should predict held-out depths well. It does not.
+The mixture beats a single fixed direction by only +0.024 / +0.017 / +0.014 in mean cosine (threshold 0.02), and
+simple interpolation between neighbouring depths beats the mixture by 0.15--0.18. Each slice turns on its own: the
+cosine between the first and last depth is 0.16 / 0.09 / 0.11 for ``now'' alone and 0.06 / 0.03 / 0.04 for ``later''
+alone, about as small as for their sum. The depth rotation is real geometry inside each channel, not a mixing
+artefact. (A word's \emph{own} later-direction does matter: using another word's makes the mixture 0.05--0.09
+worse.) Whether a word's now/later angle predicts how much it turns (P31) was weak: partial correlations of
+$+0.04$ / $+0.10$ / $-0.00$ for raw drift, so P31a ``holds'' two of three only by the letter, and P31b (relational
+drift) failed with opposite signs in two models.
+
+\subsection{The identification result, corrected (P33)}
+\label{sec:p33}
+
+P33 asked whether journeys rebuilt from the two-direction mixture still identify words across models. They did, and
+\emph{better} than the real journeys: 47.2\% versus 16.5\% top-1 (mean of six model pairs, change shape). Since the
+mixture predicts held-out depths poorly, this cannot mean it captures the journey. In the mixture, every word's
+change between depths comes from two fixed directions and one schedule shared by all words, so its ``change shape''
+is static geometry in disguise, and static geometry identifies words at about 93\%. We therefore do not count P33,
+and we revise the reading of P18/P19: cross-model identification from change shape shows that the three models share
+a word geometry and a depth schedule. It is not, by itself, evidence that each word does its own computation across
+depth.
+
+%=====================================================================================================
+\section{The two directions do different things (P34)}
+\label{sec:steer}
+
+Equal pushes at depth 0.33 on held-out text (Figure~\ref{fig:steer}). The now-direction wins at the next token by
++3.17 / +1.22 / +1.39 nats; the later-direction wins 5--16 tokens later by +0.19 / +0.52 / +0.24 nats, all intervals
+well above zero (P34 holds, 3 of 3). The now-push barely persists (+0.04 nats later in SmolLM2 and OLMo-2), and a
+random push does almost nothing. This is partly a validation of the decomposition, since each slice is the averaged
+gradient of its own target, but it is measured at a real dose, on new text, through the full nonlinear model.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/steer.pdf}
+\caption{P34. Lift in the pushed word's log probability for equal pushes with its now-direction, its later-direction
+and a random direction, at depth 0.33. Note the different scales.}
+\label{fig:steer}
+\end{figure}
+
+\paragraph{But ``later'' is not a plan (P35, P35b fail).} We asked whether a later-push makes a model \emph{say} the
+word later in free greedy generation. At P34's dose no push, not even ``now'', put the word into the text (all rates
+$\le 0.3\%$): a 3--5 nat lift on a word that starts near $-15$ nats does not make it the top token. A redesigned test
+raised the dose until the now-push put the word in the first four tokens at least half the time (on calibration words).
+Only OLMo-2 reached that (61.6\% on held-out words at $6.4\,|h|$). There, the later-direction with its ``now''
+component projected out produced a late-only mention in 0.2\% of trials, the same as a random push. The delayed lift
+under teacher forcing (+0.2 to +0.56 nats, a 1.2--1.7$\times$ probability nudge) is far too small to change what greedy
+decoding writes. One push at one position does not plant a word for later in these models.
+
+%=====================================================================================================
+\section{Depth sets the reach (P36)}
+\label{sec:reach}
+
+We pushed the later-direction at each of the 12 depths. The pre-registered prediction, that the centre of the lift
+over offsets 1--40 moves closer as the push gets deeper, holds in all three models (Spearman $-0.96$ / $-0.71$ /
+$-0.85$). The shape behind it is not what we expected: the lift is largest at the next token at \emph{every} depth, so
+the effect does not ``land further ahead'' when the push is earlier. What changes is how far it reaches
+(Figure~\ref{fig:reach}). In Qwen3 a push at depth 0.10 keeps 68\% of its offset-1--4 lift at offsets 29--40; at depth
+0.95 it keeps 15\%. SmolLM2 is noisier but follows the same trend.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/reach.pdf}
+\caption{P36. Left: lift of a later-push over the following 40 tokens in Qwen3, normalised to its mean at offsets
+1--4. Right: the ratio of the lift at offsets 29--40 to the lift at 1--4, by push depth, in all three models.}
+\label{fig:reach}
+\end{figure}
+
+%=====================================================================================================
+\section{The relay heads}
+\label{sec:relay}
+
+\subsection{A few heads carry the delayed effect (P37)}
+
+MLPs act on one position at a time, so attention is the only route from the pushed position to later ones: restoring
+every head from the push layer on, at positions after the push, removes the delayed effect exactly (checked in tests;
+measured 100\% / 101\% / 100\%). To find which heads matter, we ranked every head by a first-order (gradient)
+estimate of how much restoring it would remove, on 100 words, and then really restored the top heads on the other
+100. Restoring the top 8 removes 58\% / 70\% / 68\% of the later-push's delayed lift; 8 random heads from the same
+layers remove $-0.3$\% / 0.3\% / 3.2\% (Figure~\ref{fig:relay}, left). A single head removes 18\% / 26\% / 23\%. P37
+holds, 3 of 3. The heads:
+
+\begin{center}\small
+\begin{tabular}{ll}
+Qwen3 & L18H12, L17H6, L15H8, L10H6, L24H2, L14H4, L16H5, L19H6 \\
+SmolLM2 & L13H19, L16H1, L8H13, L17H11, L18H15, L15H24, L14H10, L20H23 \\
+OLMo-2 & L11H6, L10H1, L13H11, L15H12, L15H8, L6H0, L6H2, L9H1 \\
+\end{tabular}
+\end{center}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/relay.pdf}
+\caption{Left (P37): share of the later-push's delayed lift removed by restoring the top-$k$ heads (selected on other
+words); crosses mark 8 random heads from the same layers. Right (P37b/P37c): share removed by the same 8 heads, for the
+next token (counted only over the part that goes through attention) and for 5--16 tokens later.}
+\label{fig:relay}
+\end{figure}
+
+\subsection{Two roads: local and relayed (P37b, P37c)}
+
+Restored from the pushed position itself onward, the same 8 heads remove 19\% / 14\% / 23\% of the next-token lift
+and 61\% / 70\% / 69\% of the delayed lift. That comparison is unfair, as a reviewer pointed out: the next-token lift
+also has a direct route through the pushed position's own residual stream and MLPs, which no head can touch. So we
+restored \emph{every} head from the pushed position on. Only 30\% / 49\% / 49\% of the next-token lift went through
+attention; 51--70\% stayed in the pushed position's own column. The delayed lift has no such route. Counting only the
+attention-borne part, the top 8 carry 62\% of the immediate lift versus 61\% of the delayed lift in Qwen3 (no
+preference), 28\% versus 70\% in SmolLM2 and 48\% versus 69\% in OLMo-2 (Figure~\ref{fig:relay}, right). Note that all
+of this is the \emph{later}-push: it measures how much of its immediate bleed uses these heads, not how they treat a
+now-push. Nats from separate restorations do not add exactly, so these shares are approximate.
+
+\subsection{The heads are tuned to ``later'' in their weights (P39)}
+
+If these heads relay the later-direction, it should show in what they pass on. For a head $h$ in layer $m$, the
+direct-path write for a push $u$ is $W_O^{h} W_V^{g(h)}(\gamma_m \odot u)$, with $\gamma_m$ the layer's input
+normalisation gain (OLMo-2 normalises after attention, so $\gamma=1$ there) and $g(h)$ the head's key--value group.
+We divided its norm by the same head's mean on 256 random unit directions (``selectivity''; 1.0$\times$ means no
+preference). This uses only the weights. On the held-out half of the words, the 8 relay heads have selectivity
+1.53 / 2.13 / 1.47$\times$ for the later-direction against 1.03 / 0.97 / 1.04$\times$ for layer-matched random heads
+(P39 holds, 3 of 3; Table~\ref{tab:weights}). For the now-direction the relay heads are no better than random
+(0.89 / 0.86 / 0.97$\times$ versus 0.92 / 0.91 / 0.98$\times$). Within their own layers they rank at the 91st / 92nd /
+80th percentile. The most selective heads sit right after the push layer (Qwen3 L10H6 2.77$\times$, SmolLM2 L8H13
+4.58$\times$, OLMo-2 L6H0 2.21$\times$); several deeper relay heads sit near 1.0$\times$ on this direct-path measure.
+
+\subsection{On a real push: exact writes, identity, attention (P40)}
+
+The direct path ignores what the layers between the push and the head add. P40 measures each head's exact value
+change at the pushed position under a real push, which is what any later token that attends there receives. Three
+predictions, written after P39 and before the run:
+
+\textbf{P40a, exact selectivity (holds, 3 of 3).} The change in $W_O^h v_h(p)$ under a later-push, relative to random
+pushes of the same size: 1.39 / 2.62 / 1.78$\times$ for the relay heads, 1.09 / 1.26 / 1.31$\times$ for random heads.
+Under a now-push the two groups are nearly equal (1.18 vs 1.16, 1.42 vs 1.40, 1.36 vs 1.33). Several deep heads that
+looked unselective on the direct path are selective on the exact one (SmolLM2 L18H15: 1.07$\to$1.95$\times$; OLMo-2
+L15H12: 1.01$\to$1.58$\times$); in Qwen3 the deepest ones stay low (L19H6 1.05$\times$, L24H2 1.10$\times$).
+
+\textbf{P40b, identity (holds, 3 of 3).} Does the summed write of the 8 heads still point at the pushed word? Among the
+readout directions of the 100 held-out words, the pushed word's own readout ranks at the 93rd / 81st / 85th
+percentile for the relay heads and the 67th / 64th / 63rd for random heads (chance 50th). The relay heads do not
+just amplify; they keep which word went in. (A second identity check, matching a word's write across two halves of
+the contexts, was 98--100\% for both groups and cannot tell them apart; we report it only for completeness.)
+
+\textbf{P40c, where they look (holds, 2 of 3).} Attention from 5--16 tokens after the push back to the pushed
+position. On clean text the relay heads already look back more than random heads (0.029 / 0.020 / 0.018 against
+0.008--0.009, with uniform attention at 0.015). The later-push raises that attention for the relay heads in SmolLM2
+(+0.020 relative to random heads) and OLMo-2 (+0.007), but lowers it in Qwen3 ($-0.009$, mostly L10H6). In Qwen3 the
+relay works through what the heads carry, not through the push drawing their attention.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/weights.pdf}
+\caption{P40. Left and middle: exact change of each head's write at the pushed position, relative to random pushes of
+the same size, for the 8 relay heads and 8 layer-matched random heads (mean of 10 draws). Right: percentile rank of
+the pushed word's own readout direction against the summed write of the 8 heads (chance 50).}
+\label{fig:weights}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\caption{The relay heads in their weights (P39, direct path) and on a real push (P40). Relay heads / layer-matched
+random heads. Differences have 95\% intervals (bootstrap over words) that exclude zero except where noted.}
+\label{tab:weights}
+\begin{tabular}{lccc}
+\toprule
+ & Qwen3 & SmolLM2 & OLMo-2 \\
+\midrule
+P39 selectivity, later-direction & 1.53 / 1.03 & 2.13 / 0.97 & 1.47 / 1.04 \\
+P39 selectivity, now-direction & 0.89 / 0.92 & 0.86 / 0.91 & 0.97 / 0.98 \\
+P39 relay heads' percentile within their layer & 91\% & 92\% & 80\% \\
+P40a exact selectivity, later-push & 1.39 / 1.09 & 2.62 / 1.26 & 1.78 / 1.31 \\
+P40a exact selectivity, now-push & 1.18 / 1.16 & 1.42 / 1.40 & 1.36 / 1.33 \\
+P40b rank of the pushed word (percentile) & 93 / 67 & 81 / 64 & 85 / 63 \\
+P40c attention change, lags 5--16 & $-0.008$ / $+0.001$ & $+0.018$ / $-0.002$ & $+0.007$ / $-0.001$ \\
+clean attention to the pushed position & 0.029 / 0.009 & 0.020 / 0.008 & 0.018 / 0.008 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Do the same heads carry a story detail? (P38, thin)}
+
+Forty-eight short stories in pairs differ only in the material of a thrown object (foam/stone, paper/steel, \dots);
+about 60 tokens later the story reaches ``\dots and the window'', scored as
+\[ \log p(\text{\,shattered into pieces.}) - \log p(\text{\,was not even scratched.}). \]
+Swapping the 8 relay heads' outputs between the two versions, at every position
+after the material word, moves the score 13.6\% / 47.5\% / 29.9\% of the way to the other version, against 1.5\% /
+11.2\% / 9.8\% for random heads. By the pre-registered rule this holds in SmolLM2 and OLMo-2. We do not lean on it:
+these models barely know the physics (only 24 / 7 / 12 of 48 pairs clear the 0.5-nat bar), and Qwen3, the model that
+knows most, has an interval that crosses zero. Swapping every head from the push layer on carries 81\% / 81\% / 98\% of
+the difference, so the material mostly reaches the window through the upper two thirds of the network.
+
+%=====================================================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{The picture.} The J-lens of a small model is a sum over time horizons, and the balance follows a depth
+schedule shared by three independently trained families: early layers mostly shape later tokens, late layers mostly
+the next one. The two horizons are distinct directions that do distinct things when pushed. The immediate effect of a
+push is half or more local to the pushed position's column; the delayed effect is carried to later positions by
+attention, and a few heads carry most of it. Those heads are not general amplifiers of lens directions: their
+value--output maps favour the later-direction over a random one and treat the now-direction like any other head does,
+their exact writes keep the word's identity, and they look back further than typical heads. In SmolLM2 and OLMo-2 the
+push also draws their attention; in Qwen3 it does not, and the same heads also carry part of the later-push's
+immediate effect.
+
+\paragraph{What it is not.} The ``later'' channel is a weak bias on probabilities under teacher forcing, not a plan the
+model acts on: one push does not make a model say the word later. The 70$^\circ$ turn of word directions through
+depth is not explained by the now/later schedule; both channels turn on their own. And cross-model recognition of
+words by their motion through depth does not, by itself, show word-specific computation.
+
+\paragraph{Pre-caching or breadcrumbs?} The offset split measures sensitivity: how much a direction at layer $\ell$
+moves outputs at each horizon. It does not say whether training shaped early layers \emph{for} the future (pre-caching)
+or whether features useful now happen to persist (breadcrumbs)~\cite{wu2024}. That needs a training intervention such
+as Wu et al.'s myopic training. What we can say is that, in these models, the later-sensitive directions are distinct
+from the now-sensitive ones and are read by specific heads whose weights favour them.
+
+\paragraph{Relation to broadcast heads.} Gurnee et al.~\cite{gurnee2026} describe attention heads that broadcast J-space
+content across positions. Our relay heads may be related; we found them by a different route (the offset split and
+patching), in three small open models, and have not compared the two sets directly.
+
+\paragraph{Limitations.} The models are small (1--1.7B parameters), and the push layer is a single depth (0.33). The
+offset lens uses two output positions per passage and 32 passages, so its slices are noisier than the broad lens
+(split-half cosine of individual slices 0.31--0.86). The steering lifts are measured under teacher forcing; in free
+generation they are too small to change greedy text. The direct-path weight test ignores intermediate layers (P40
+corrects this for the value side but not the query--key side). P38 rests on 7--24 usable story pairs. The rotation
+memory was run on one model only. Several analyses are post hoc and are marked as such in the repositories. No result
+here was replicated by an independent group.
+
+%=====================================================================================================
+\section{Corrections made during the series}
+\label{sec:corrections}
+
+We record these because they changed what we claim.
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \textbf{Spirals, a mirror, loop dynamics} (first repository): withdrawn.
+\item \textbf{Mental nouns turn more}: held with hand-picked words and failed at scale with WordNet labels (P13, P14).
+\item \textbf{P16} (``how'' adds to ``where''): passed as written; withdrawn because position alone beat position plus
+change in every model, so the control did not test what it was meant to.
+\item \textbf{P18/P19} (recognition by motion): still hold as measured, reinterpreted after P33 as shared geometry plus
+a shared schedule, not word-specific computation.
+\item \textbf{P33}: passed by its rule; not counted, because the test could be passed by static geometry.
+\item \textbf{P35}: failed at a floor (no push changed greedy text), so it said nothing about ``later''; replaced by
+P35b, which also failed.
+\item \textbf{P36}: holds, but the expected ``lands further ahead'' shape was wrong; the effect is about reach.
+\item \textbf{P37b} (``the heads prefer the delayed horizon''): in Qwen3 this was the denominator; corrected by P37c.
+\item \textbf{Smaller slips}, caught in review: the 150$\times$/3$\times$ far-versus-near collapse is Qwen3's, not
+all three models'; ratios of fractions were briefly reported as ratios of nats; an early summary said calibration
+never reached 50\%, but OLMo-2 did.
+\end{itemize}
+
+%=====================================================================================================
+\begin{table}[p]
+\centering\small
+\caption{Every prediction in this paper, in the order it was made. ``2/3'' = holds in two of three model families.
+All were written before the run that tested them.}
+\label{tab:ledger}
+\begin{tabularx}{\linewidth}{llX}
+\toprule
+ & verdict & prediction \\
+\midrule
+P11 & \holds{} 3/3 & Mental nouns turn more than concrete nouns in the middle (broad lens; AUC $>0.62$). \\
+P12 & \fails{} 1/3 & \dots and this survives controls for the lens's coherence. \\
+P13 & \fails{} 1/3 & Mental vs concrete nouns, WordNet labels, held-out words, at scale. \\
+P14 & \fails{} 0/3 & Mental vs non-mental abstract nouns. \\
+P15 & \holds{} 3/3 pairs & Models agree on which words turn (residual turns, $\rho>0.2$). \\
+P16 & withdrawn & A word's change adds to its position for classifying meaning. \\
+P17 & \holds{} 6/6 & A classifier on one model's change-only fingerprints transfers to another model. \\
+P18 & \holds{} 6/6 & Change alone identifies the exact word in another model ($>1\%$ top-1). \\
+P19 & \holds{} 6/6, reread & Change shape (net displacement removed) does too. See P33. \\
+P20 & \holds{} 2/3, tiny & Static words' directions transfer better between layers than changing words'. \\
+P21 & \fails{} 1/3 & Transfer falls with the word's lap turn. \\
+P22 & \holds{} 3/3 & Transport through the fitted rotation beats direct transfer. \\
+P23 & \holds{} 3/3 & \dots and closes at least half the gap for earlier sources. \\
+P28 & \fails{} (Qwen3) & Rotation memory beats a vector memory. \\
+P29 & \fails{} (Qwen3) & The rotation planes matter. \\
+P30 & \fails{} (Qwen3) & ``How'' adds to ``where'' (by $\ge5\%$ of the window gap). \\
+P31a & \holds{} 2/3, tiny & A word's now/later angle predicts its raw drift through depth. \\
+P31b & \fails{} 1/3 & \dots and its relational drift. \\
+P32 & \fails{} 1/3 & A changing mix of two fixed directions predicts held-out depths. \\
+P33 & not counted & Mixture fingerprints keep half the cross-model identification. \\
+P34 & \holds{} 3/3 & ``Now'' wins at the next token, ``later'' wins 5--16 tokens later. \\
+P35 & \fails{} 0/3 & A later-push makes the word appear only after the first 4 tokens of free generation. \\
+P35b & \fails{} 0/3 & \dots at a calibrated dose, with the ``now'' component removed. \\
+P36 & \holds{} 3/3 & The lift moves closer as the push gets deeper. \\
+P37 & \holds{} 3/3 & Restoring the top 8 heads removes $\ge30\%$ of the delayed lift, more than random heads. \\
+P38 & \holds{} 2/3, thin & Swapping those heads moves a matched-scene judgement $\ge20\%$. \\
+P39 & \holds{} 3/3 & The relay heads' weights favour the later-direction more than random heads'. \\
+P40a & \holds{} 3/3 & \dots and so do their exact value changes on a real push. \\
+P40b & \holds{} 3/3 & Their summed write ranks the pushed word $\ge 70$th percentile, above random heads. \\
+P40c & \holds{} 2/3 & The push raises their attention back to the pushed position more than random heads'. \\
+\bottomrule
+\end{tabularx}
+\par\smallskip\raggedright\footnotesize P37b and P37c were descriptive. The numbering is shared with a longer series;
+numbers missing here belong to work not covered in this paper.
+\end{table}
+
+\section*{Code and data}
+Everything is public, with the predictions in the code and the run logs as they came off the GPU:
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item \url{https://github.com/anttiluode/MathematicalQualiaClaude2} (Section~\ref{sec:mqc});
+\item \url{https://github.com/anttiluode/RotationMemoryInJspaceDrivenByJspaceTurning} (Section~\ref{sec:rotmem});
+\item \url{https://github.com/anttiluode/OffsetResolvedJspaceLens} (everything else, including this paper and the
+script that draws its figures from the run files).
+\end{itemize}
+Each repository has CPU tests on tiny random models that check the
+machinery (exact Jacobians against finite differences, exact restoration, head writes against the real attention
+output).
+
+\section*{Contributions}
+A.L.\ proposed the questions and directions, ran every experiment on his own GPU, and ferried each result between the
+AI collaborators. Claude (Opus 5.5) wrote the code, the pre-registrations, the analyses and this paper. Sol (ChatGPT)
+and Neon (Gemini) reviewed designs and results; several of the corrections above (the P32 redesign, the denominator in
+P37b, the now/later precision note on P37c, the identity and attention checks in P40) came from their reviews.
+
+\begin{thebibliography}{99}\small
+\bibitem{gurnee2026} Gurnee et al. Verbalizable representations form a global workspace in language models.
+arXiv:2607.15495, 2026.
+\bibitem{ostrow2026} Ostrow, Qian, Liu and Fiete. A mathematical theory of the Jacobian lens.
+arXiv:2610.31955, 2026.
+\bibitem{huh2024} M.~Huh, B.~Cheung, T.~Wang, P.~Isola. The Platonic representation hypothesis. arXiv:2405.07987,
+2024.
+\bibitem{murphy2026} Murphy and Brostow. The Platonic representation hypothesis in Jacobian-space.
+arXiv:2611.33304, 2026.
+\bibitem{moschella2023} L.~Moschella et al. Relative representations enable zero-shot latent space communication.
+ICLR 2023, arXiv:2209.15430.
+\bibitem{pal2023} K.~Pal et al. Future lens: Anticipating subsequent tokens from a single hidden state. CoNLL 2023,
+arXiv:2311.04897.
+\bibitem{wu2024} W.~Wu, J.~X.~Morris, L.~Levine. Do language models plan ahead for future tokens? arXiv:2404.00859,
+2024.
+\bibitem{todd2024} E.~Todd et al. Function vectors in large language models. ICLR 2024, arXiv:2310.15213.
+\bibitem{turner2023} A.~M.~Turner et al. Steering language models with activation engineering. arXiv:2308.10248, 2023.
+\bibitem{elhage2021} N.~Elhage et al. A mathematical framework for transformer circuits. Transformer Circuits Thread,
+2021.
+\bibitem{meng2022} K.~Meng, D.~Bau, A.~Andonian, Y.~Belinkov. Locating and editing factual associations in GPT.
+NeurIPS 2022, arXiv:2202.05262.
+\bibitem{syed2023} A.~Syed, C.~Rager, A.~Conmy. Attribution patching outperforms automated circuit discovery.
+arXiv:2310.10348, 2023.
+\bibitem{merity2016} S.~Merity, C.~Xiong, J.~Bradbury, R.~Socher. Pointer sentinel mixture models (WikiText-103).
+arXiv:1609.07843, 2016.
+\bibitem{miller1995} G.~A.~Miller. WordNet: A lexical database for English. Communications of the ACM 38(11), 1995.
+\bibitem{qwen3} Qwen Team. Qwen3 technical report. arXiv:2505.09388, 2025.
+\bibitem{smollm2} L.~Ben~Allal et al. SmolLM2: When smol goes big. arXiv:2502.02737, 2025.
+\bibitem{olmo2} Team OLMo. 2 OLMo 2 Furious. arXiv:2501.00656, 2025.
+\end{thebibliography}
+
+\end{document}
