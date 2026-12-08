@@ -68,3 +68,13 @@ u = small[0] - h * (h @ small[0]) / (32 * rms ** 2)
 dp = ov.head_gains(model, u[None], [layer])[0, :, 0].double() / rms
 assert torch.allclose(ex, dp, rtol=1e-3), (ex, dp)
 print("3. exact writes for a tiny push at the push layer equal the linearised direct path: ok")
+
+# 4. identity scoring: rows = writes, columns = readouts; the registered ranking is per row
+W = torch.tensor([[1.0, 0.0, 0.0], [0.9, 0.1, 0.0], [0.0, 0.0, 1.0]])
+U = torch.tensor([[1.0, 0.0, 0.0], [1.0, 0.05, 0.0], [0.0, 0.0, 1.0]])
+reg, rev = C.identity_ranks(W, U)
+# write 1 points almost at readout 0 and 1; its own readout (1) wins its row only if cos(w1,u1) > cos(w1,u0)
+Cm = torch.nn.functional.normalize(W, dim=1) @ torch.nn.functional.normalize(U, dim=1).T
+assert abs(reg[1] - float((Cm[1] < Cm[1, 1]).sum()) / 2) < 1e-9 and abs(rev[1] - float((Cm[:, 1] < Cm[1, 1]).sum()) / 2) < 1e-9
+assert not (reg == rev).all(), (reg, rev)
+print(f"4. identity is ranked along rows (write -> readouts) as registered; the reverse ranking differs here ({reg} vs {rev}): ok")

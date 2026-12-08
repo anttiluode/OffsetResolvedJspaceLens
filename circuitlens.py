@@ -137,18 +137,18 @@ def p40(model, ids, D, ctx, layer, c, top, p39, a, say):
     res["per_head"] = [[int(m), int(h), float(selL[:, li[m], h].mean()), dp.get((m, h)),
                         float(dA[:, li[m], h].mean()), float(A0n[li[m], h])] for m, h in top]
 
-    # identity: readout of every held-out word vs each set's summed write
-    U = torch.nn.functional.normalize(readout_vectors(model, [ids[e] for e in ev]).float(), dim=1)
+    # identity: readout of every held-out word vs each set's summed write. Corrected Dec 8 (Sol): the first run
+    # ranked each word's write among all writes (columns, the reverse question); P40b as registered ranks each
+    # write's own word among all readouts (rows). Both are reported; only the registered one decides P40b.
+    U = readout_vectors(model, [ids[e] for e in ev]).float()
     Wall = Wset.sum(0)
-    pct = []
-    for si in range(len(sets)):
-        Cm = torch.nn.functional.normalize(Wall[si], dim=1) @ U.T                         # writes x readouts
-        own = Cm.diag()
-        pct.append(((Cm < own[None, :]).sum(0).float() / (n - 1)).numpy())                 # per word
-    t, r = pct[0], np.mean(pct[1:], 0)
-    m, ci_ = mean_ci(t - r, rng)
-    res["identity_percentile"] = {"top8": float(t.mean()), "random8": float(r.mean()), "diff": [m, float(ci_[0]), float(ci_[1])]}
-    b_ok = bool(t.mean() >= 0.70 and ci_[0] > 0)
+    reg, rev = zip(*[C.identity_ranks(Wall[si], U) for si in range(len(sets))])
+    for key, pct in (("identity_percentile", reg), ("identity_percentile_reverse", rev)):
+        t, r = pct[0], np.mean(pct[1:], 0)
+        m, ci_ = mean_ci(t - r, rng)
+        res[key] = {"top8": float(t.mean()), "random8": float(r.mean()), "diff": [m, float(ci_[0]), float(ci_[1])]}
+    x = res["identity_percentile"]
+    b_ok = bool(x["top8"] >= 0.70 and x["diff"][1] > 0)
     xs = []
     for si in range(len(sets)):
         A_, B_ = (torch.nn.functional.normalize(Wset[h, si], dim=1) for h in (0, 1))
@@ -161,10 +161,11 @@ def p40(model, ids, D, ctx, layer, c, top, p39, a, say):
 def report(tag, r, say):
     say(f"\n== {tag} ==  ({r['n_words']} held-out words x {r['n_contexts']} contexts, heads in layers {r['layers'][0]}-{r['layers'][1]})")
     for key, lab in (("exact_sel_later", "P40a exact selectivity, later push"), ("exact_sel_now", "     exact selectivity, now push  "),
-                     ("identity_percentile", "P40b rank of the pushed word      "), ("attention_change", "P40c attention change, lags 5-16  ")):
+                     ("identity_percentile", "P40b rank of the pushed word      "),
+                     ("identity_percentile_reverse", "     reverse ranking (descriptive) "), ("attention_change", "P40c attention change, lags 5-16  ")):
         x = r[key]
         m, lo, hi = x["diff"]
-        fmt = "{:.3f}" if key == "attention_change" else ("{:.0%}" if key == "identity_percentile" else "{:.2f}x")
+        fmt = "{:.3f}" if key == "attention_change" else ("{:.0%}" if key.startswith("identity") else "{:.2f}x")
         say(f"  {lab}: top 8 {fmt.format(x['top8'])}, random 8 {fmt.format(x['random8'])} "
             f"(difference {m:+.4f} [{lo:+.4f}, {hi:+.4f}])")
     ca = r["clean_attention"]
@@ -202,6 +203,9 @@ def main():
 
     say("P40, the relay heads on a real push. " + time.strftime("%Y-%m-%d %H:%M"))
     say(PREDICTIONS)
+    say("Scoring fix, Dec 8 2026 after the first run (Sol): P40b is now scored as registered (each write's own word ranked\n"
+        "  among all readouts). The first run ranked each word's write among all writes (the reverse question); that is\n"
+        "  still printed, as descriptive. P40a and P40c are unchanged.")
     tally = {"P40a": [], "P40b": [], "P40c": []}
     tags = [("smoke", "smoke0")] if a.smoke else [(m, olz.MODELS.get(m, m.split("/")[-1])) for m in a.models.split(",")]
     for mid, tag in tags:

@@ -63,3 +63,18 @@ def run(model, X, p, layer, vecs, layers, lags=(5, 17)):
         o = model(input_ids=X, use_cache=False, output_attentions=True)
     A = torch.stack([o.attentions[m][:, :, p + lags[0]:p + lags[1], p].float().mean(2) for m in layers], 1)
     return {m: V[m].clone() for m in layers}, A
+
+
+def identity_ranks(W, U):
+    """W (n, d) a head set's summed write for each word, U (n, d) the same words' readout directions.
+    C[i, j] = cos(write_i, readout_j). Returns two per-word percentiles (fraction of the other n-1 beaten):
+      registered (P40b as pre-registered): given word i's WRITE, where does its own readout rank among all readouts
+                                           -> row i of C
+      reverse    (descriptive only)      : given word j's READOUT, where does its own write rank among all writes
+                                           -> column j of C"""
+    C = torch.nn.functional.normalize(W.float(), dim=1) @ torch.nn.functional.normalize(U.float(), dim=1).T
+    own = C.diag()
+    n = C.shape[0]
+    registered = (C < own[:, None]).sum(1).float() / (n - 1)
+    reverse = (C < own[None, :]).sum(0).float() / (n - 1)
+    return registered.numpy(), reverse.numpy()
