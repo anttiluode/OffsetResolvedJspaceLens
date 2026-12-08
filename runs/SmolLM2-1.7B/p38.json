@@ -1,0 +1,381 @@
+{
+ "pairs": [
+  {
+   "soft": "foam",
+   "hard": "stone",
+   "template": "The {m} ball had been lying on the kitch",
+   "soft_score": 6.522592544555664,
+   "hard_score": 7.006690979003906
+  },
+  {
+   "soft": "paper",
+   "hard": "steel",
+   "template": "The {m} ball had been lying on the kitch",
+   "soft_score": 5.859530925750732,
+   "hard_score": 6.540940284729004,
+   "top8": 0.08424485608658808,
+   "random8": 0.07761684764163387,
+   "all_after_layer": 0.9086271771054129,
+   "all_heads": 1.0
+  },
+  {
+   "soft": "sponge",
+   "hard": "brick",
+   "template": "The {m} ball had been lying on the kitch",
+   "soft_score": 6.139479637145996,
+   "hard_score": 6.307490348815918
+  },
+  {
+   "soft": "cotton",
+   "hard": "iron",
+   "template": "The {m} ball had been lying on the kitch",
+   "soft_score": 6.4846696853637695,
+   "hard_score": 6.601484298706055
+  },
+  {
+   "soft": "rubber",
+   "hard": "metal",
+   "template": "The {m} ball had been lying on the kitch",
+   "soft_score": 6.311384201049805,
+   "hard_score": 6.59738826751709
+  },
+  {
+   "soft": "wool",
+   "hard": "marble",
+   "template": "The {m} ball had been lying on the kitch",
+   "soft_score": 6.308324813842773,
+   "hard_score": 6.963034629821777,
+   "top8": 0.6307265849299285,
+   "random8": 0.24710799358497218,
+   "all_after_layer": 0.9725682543520662,
+   "all_heads": 1.0
+  },
+  {
+   "soft": "cardboard",
+   "hard": "concrete",
+   "template": "The {m} ball had been lying on the kitch",
+   "soft_score": 6.407472610473633,
+   "hard_score": 6.735578536987305
+  },
+  {
+   "soft": "feather",
+   "hard": "granite",
+   "template": "The {m} ball had been lying on the kitch",
+   "soft_score": 6.356884956359863,
+   "hard_score": 6.479114532470703
+  },
+  {
+   "soft": "foam",
+   "hard": "stone",
+   "template": "Among the props for the school play ther",
+   "soft_score": 8.601068496704102,
+   "hard_score": 7.675046920776367
+  },
+  {
+   "soft": "paper",
+   "hard": "steel",
+   "template": "Among the props for the school play ther",
+   "soft_score": 8.026443481445312,
+   "hard_score": 7.573018550872803
+  },
+  {
+   "soft": "sponge",
+   "hard": "brick",
+   "template": "Among the props for the school play ther",
+   "soft_score": 8.186644554138184,
+   "hard_score": 7.503034591674805
+  },
+  {
+   "soft": "cotton",
+   "hard": "iron",
+   "template": "Among the props for the school play ther",
+   "soft_score": 7.69793176651001,
+   "hard_score": 6.806747913360596
+  },
+  {
+   "soft": "rubber",
+   "hard": "metal",
+   "template": "Among the props for the school play ther",
+   "soft_score": 7.519883155822754,
+   "hard_score": 7.69851016998291
+  },
+  {
+   "soft": "wool",
+   "hard": "marble",
+   "template": "Among the props for the school play ther",
+   "soft_score": 7.541859149932861,
+   "hard_score": 7.401371955871582
+  },
+  {
+   "soft": "cardboard",
+   "hard": "concrete",
+   "template": "Among the props for the school play ther",
+   "soft_score": 8.22183609008789,
+   "hard_score": 7.065258502960205
+  },
+  {
+   "soft": "feather",
+   "hard": "granite",
+   "template": "Among the props for the school play ther",
+   "soft_score": 7.834002494812012,
+   "hard_score": 7.000621318817139
+  },
+  {
+   "soft": "foam",
+   "hard": "stone",
+   "template": "My grandfather kept a heavy-looking {m} ",
+   "soft_score": 6.073832035064697,
+   "hard_score": 6.395293712615967
+  },
+  {
+   "soft": "paper",
+   "hard": "steel",
+   "template": "My grandfather kept a heavy-looking {m} ",
+   "soft_score": 5.561821937561035,
+   "hard_score": 6.072248458862305,
+   "top8": 0.4625621939348419,
+   "random8": -0.05085352592667328,
+   "all_after_layer": 0.89532828495145,
+   "all_heads": 1.0
+  },
+  {
+   "soft": "sponge",
+   "hard": "brick",
+   "template": "My grandfather kept a heavy-looking {m} ",
+   "soft_score": 6.040651798248291,
+   "hard_score": 5.7357096672058105
+  },
+  {
+   "soft": "cotton",
+   "hard": "iron",
+   "template": "My grandfather kept a heavy-looking {m} ",
+   "soft_score": 5.731744289398193,
+   "hard_score": 5.694674491882324
+  },
+  {
+   "soft": "rubber",
+   "hard": "metal",
+   "template": "My grandfather kept a heavy-looking {m} ",
+   "soft_score": 5.970541000366211,
+   "hard_score": 6.665143966674805,
+   "top8": 0.8117156865437211,
+   "random8": 0.1283821587052272,
+   "all_after_layer": 0.7263607581033138,
+   "all_heads": 1.0
+  },
+  {
+   "soft": "wool",
+   "hard": "marble",
+   "template": "My grandfather kept a heavy-looking {m} ",
+   "soft_score": 5.949247360229492,
+   "hard_score": 5.886225700378418
+  },
+  {
+   "soft": "cardboard",
+   "hard": "concrete",
+   "template": "My grandfather kept a heavy-looking {m} ",
+   "soft_score": 6.184649467468262,
+   "hard_score": 5.9023332595825195
+  },
+  {
+   "soft": "feather",
+   "hard": "granite",
+   "template": "My grandfather kept a heavy-looking {m} ",
+   "soft_score": 5.829062461853027,
+   "hard_score": 6.238011837005615
+  },
+  {
+   "soft": "foam",
+   "hard": "stone",
+   "template": "The children found a {m} ball in the gar",
+   "soft_score": 6.357110977172852,
+   "hard_score": 6.527699947357178
+  },
+  {
+   "soft": "paper",
+   "hard": "steel",
+   "template": "The children found a {m} ball in the gar",
+   "soft_score": 6.451066493988037,
+   "hard_score": 6.445395469665527
+  },
+  {
+   "soft": "sponge",
+   "hard": "brick",
+   "template": "The children found a {m} ball in the gar",
+   "soft_score": 6.388779640197754,
+   "hard_score": 6.060321807861328
+  },
+  {
+   "soft": "cotton",
+   "hard": "iron",
+   "template": "The children found a {m} ball in the gar",
+   "soft_score": 6.534822463989258,
+   "hard_score": 6.3842363357543945
+  },
+  {
+   "soft": "rubber",
+   "hard": "metal",
+   "template": "The children found a {m} ball in the gar",
+   "soft_score": 6.140281677246094,
+   "hard_score": 6.886675834655762,
+   "top8": 0.5888975418162118,
+   "random8": 0.20962737542020643,
+   "all_after_layer": 0.4113014613154522,
+   "all_heads": 1.0
+  },
+  {
+   "soft": "wool",
+   "hard": "marble",
+   "template": "The children found a {m} ball in the gar",
+   "soft_score": 6.396763801574707,
+   "hard_score": 6.39703893661499
+  },
+  {
+   "soft": "cardboard",
+   "hard": "concrete",
+   "template": "The children found a {m} ball in the gar",
+   "soft_score": 6.061468124389648,
+   "hard_score": 6.170179843902588
+  },
+  {
+   "soft": "feather",
+   "hard": "granite",
+   "template": "The children found a {m} ball in the gar",
+   "soft_score": 6.331854820251465,
+   "hard_score": 6.405489921569824
+  },
+  {
+   "soft": "foam",
+   "hard": "stone",
+   "template": "For the demonstration the instructor bro",
+   "soft_score": 7.147681713104248,
+   "hard_score": 7.02088737487793
+  },
+  {
+   "soft": "paper",
+   "hard": "steel",
+   "template": "For the demonstration the instructor bro",
+   "soft_score": 7.270807266235352,
+   "hard_score": 6.555036544799805
+  },
+  {
+   "soft": "sponge",
+   "hard": "brick",
+   "template": "For the demonstration the instructor bro",
+   "soft_score": 6.753290176391602,
+   "hard_score": 7.016810417175293
+  },
+  {
+   "soft": "cotton",
+   "hard": "iron",
+   "template": "For the demonstration the instructor bro",
+   "soft_score": 6.598809242248535,
+   "hard_score": 6.387730598449707
+  },
+  {
+   "soft": "rubber",
+   "hard": "metal",
+   "template": "For the demonstration the instructor bro",
+   "soft_score": 6.984705924987793,
+   "hard_score": 7.095837116241455
+  },
+  {
+   "soft": "wool",
+   "hard": "marble",
+   "template": "For the demonstration the instructor bro",
+   "soft_score": 6.859093189239502,
+   "hard_score": 6.946035385131836
+  },
+  {
+   "soft": "cardboard",
+   "hard": "concrete",
+   "template": "For the demonstration the instructor bro",
+   "soft_score": 7.090027332305908,
+   "hard_score": 7.005978584289551
+  },
+  {
+   "soft": "feather",
+   "hard": "granite",
+   "template": "For the demonstration the instructor bro",
+   "soft_score": 7.080287933349609,
+   "hard_score": 6.834105968475342
+  },
+  {
+   "soft": "foam",
+   "hard": "stone",
+   "template": "The museum shop sold small {m} copies of",
+   "soft_score": 6.529285430908203,
+   "hard_score": 6.354487419128418
+  },
+  {
+   "soft": "paper",
+   "hard": "steel",
+   "template": "The museum shop sold small {m} copies of",
+   "soft_score": 6.282899379730225,
+   "hard_score": 6.311832427978516
+  },
+  {
+   "soft": "sponge",
+   "hard": "brick",
+   "template": "The museum shop sold small {m} copies of",
+   "soft_score": 6.21835470199585,
+   "hard_score": 6.388774394989014
+  },
+  {
+   "soft": "cotton",
+   "hard": "iron",
+   "template": "The museum shop sold small {m} copies of",
+   "soft_score": 5.801945686340332,
+   "hard_score": 5.901253700256348
+  },
+  {
+   "soft": "rubber",
+   "hard": "metal",
+   "template": "The museum shop sold small {m} copies of",
+   "soft_score": 5.899254322052002,
+   "hard_score": 6.550148010253906,
+   "top8": 0.6155266248261019,
+   "random8": 0.0799516198628155,
+   "all_after_layer": 0.8879216687191351,
+   "all_heads": 1.0
+  },
+  {
+   "soft": "wool",
+   "hard": "marble",
+   "template": "The museum shop sold small {m} copies of",
+   "soft_score": 5.797677993774414,
+   "hard_score": 6.4284820556640625,
+   "top8": 0.13127715641186127,
+   "random8": 0.09317540660915628,
+   "all_after_layer": 0.8912118298394729,
+   "all_heads": 1.0
+  },
+  {
+   "soft": "cardboard",
+   "hard": "concrete",
+   "template": "The museum shop sold small {m} copies of",
+   "soft_score": 6.311407566070557,
+   "hard_score": 6.417818069458008
+  },
+  {
+   "soft": "feather",
+   "hard": "granite",
+   "template": "The museum shop sold small {m} copies of",
+   "soft_score": 5.955543041229248,
+   "hard_score": 6.378525257110596
+  }
+ ],
+ "n_pairs": 48,
+ "n_used": 7,
+ "mean_gap": 0.016895343859990437,
+ "top8_shift": 0.474992949221322,
+ "random8_shift": 0.11214398227104831,
+ "all_after_layer_shift": 0.8133313477694718,
+ "all_heads_shift": 1.0,
+ "top_minus_random": [
+  0.36284896695027374,
+  0.18493181351144278,
+  0.5274231797291808
+ ],
+ "holds": true
+}
