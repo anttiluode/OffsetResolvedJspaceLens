@@ -350,6 +350,8 @@ def main():
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
     lines = []
+    if a.smoke:
+        a.runs = os.path.join(a.runs, "smoke")
     os.makedirs(a.runs, exist_ok=True)
     live = os.path.join(a.runs, "offsetlens_log.txt")
 
@@ -362,7 +364,7 @@ def main():
     say("Offset-resolved J-space lens. " + time.strftime("%Y-%m-%d %H:%M"))
     say(PREDICTIONS)
     if a.smoke:
-        a.runs, a.rows, a.steer_words, a.batch, a.dtype = os.path.join(a.runs, "smoke"), 16, 20, 8, "float32"
+        a.rows, a.steer_words, a.batch, a.dtype = 16, 20, 8, "float32"
         F = {}
         res_all = {}
         for s in (0, 1):

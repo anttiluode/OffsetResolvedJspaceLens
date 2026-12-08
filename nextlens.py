@@ -482,6 +482,8 @@ def main():
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
     lines = []
+    if a.smoke:
+        a.runs = os.path.join(a.runs, "smoke")
     os.makedirs(a.runs, exist_ok=True)
 
     def say(s=""):
@@ -494,7 +496,6 @@ def main():
     say(PREDICTIONS)
     tally = {}
     if a.smoke:
-        a.runs = os.path.join(a.runs, "smoke")
         a.dtype, a.batch, a.p36_words = "float32", 8, 6
         tags = [("smoke", "smoke0", 0)]
     else:
