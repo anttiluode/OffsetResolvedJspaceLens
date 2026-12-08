@@ -389,6 +389,44 @@ def p37b(model, ctx, layer, delta, Vl, tids_t, ev, top, a, dev, say):
     return r
 
 
+@torch.no_grad()
+def p37c(model, ctx, layer, delta, Vl, tids_t, ev, top, a, dev, say):
+    """Denominators for P37b (Neon): restore ALL heads from the pushed position on. What remains of the
+    next-token lift went around attention (residual stream + MLPs at the pushed position). Reported in nats."""
+    L = len(H.o_projs(model))
+    Hn = H.n_heads(model)
+    layers = list(range(layer, L))
+
+    def run(hset):
+        out = np.zeros((len(ev), 2))
+        for ids, p in ctx:
+            X1 = torch.tensor([ids[:p + 17]], device=dev)
+            with H.capture(model, layers) as clean:
+                model(input_ids=X1, use_cache=False)
+            for j0 in range(0, len(ev), a.batch):
+                j = ev[j0:j0 + a.batch]
+                X = X1.expand(len(j), -1)
+                b0 = H.logp_profile(model, X, p, tids_t[j], 16)
+                with H.push(model, layer, p, delta * Vl[j].to(dev)), H.patch(model, hset, clean, p):
+                    b1 = H.logp_profile(model, X, p, tids_t[j], 16)
+                d = (b1 - b0).cpu().numpy()
+                out[j0:j0 + len(j), 0] += d[:, 0]
+                out[j0:j0 + len(j), 1] += d[:, 5:17].mean(1)
+        return (out / len(ctx)).mean(0)
+
+    full, allh, t8 = run([]), run([(m, h) for m in layers for h in range(Hn)]), run(top)
+    r = {"lift_nats": full.tolist(), "after_all_heads_nats": allh.tolist(), "after_top8_nats": t8.tolist()}
+    att = full[0] - allh[0]
+    r["next_token_through_attention_share"] = float(att / full[0])
+    r["top8_share_of_attention_next_token"] = float((full[0] - t8[0]) / att) if abs(att) > 1e-9 else None
+    r["top8_removed_nats"] = [float(full[0] - t8[0]), float(full[1] - t8[1])]
+    say(f"    P37c next-token lift {full[0]:+.3f} nats, of which {r['next_token_through_attention_share']:.0%} goes "
+        f"through attention heads; the top 8 remove {r['top8_removed_nats'][0]:.3f} nats now and "
+        f"{r['top8_removed_nats'][1]:.3f} nats later ({r['top8_share_of_attention_next_token']:.0%} of the "
+        f"attention-borne next-token lift)")
+    return r
+
+
 # ---------------------------------------------------------------------------------------------- P38
 @torch.no_grad()
 def p38(model, pairs, layer, top, a, dev, say):
@@ -521,6 +559,7 @@ def run_model(mid, tag, a, say, smoke=None):
     res["p38"] = stage("p38", lambda: p38(model, pairs, layer, top, a, dev, say))
     res["p35b"] = stage("p35b", lambda: p35b(model, tok, ctx, layer, delta / c, words, ids, D3, a, dev, say))
     res["p37b"] = stage("p37b", lambda: p37b(model, ctx, layer, delta, D3["later"], tids_t, ev, top, a, dev, say))
+    res["p37c"] = stage("p37c", lambda: p37c(model, ctx, layer, delta, D3["later"], tids_t, ev, top, a, dev, say))
     say(f"[{tag}] done in {(time.time() - t0) / 60:.0f} min")
     del model
     if torch.cuda.is_available():
@@ -551,6 +590,12 @@ def report(tag, r, say):
         for k in ("now_minus_perp_early", "later_minus_perp_early", "perp_minus_random_late", "perp_minus_none_late"):
             m, lo, hi = b[k]
             say(f"     {k}: {m:+.4f} [{lo:+.4f}, {hi:+.4f}]")
+    if "p37c" in r:
+        b = r["p37c"]
+        say(f"  P37c (later push) next-token lift {b['lift_nats'][0]:+.3f} nats, delayed {b['lift_nats'][1]:+.3f}; "
+            f"share of the next-token lift that goes through attention {b['next_token_through_attention_share']:.0%}; "
+            f"top 8 remove {b['top8_removed_nats'][0]:.3f} / {b['top8_removed_nats'][1]:.3f} nats "
+            f"(= {b['top8_share_of_attention_next_token']:.0%} of the attention-borne next-token lift)")
     if "p37b" in r:
         b = r["p37b"]
         say(f"  P37b restoring from the pushed position on (next token / delayed): top 8 removes "

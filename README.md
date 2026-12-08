@@ -118,18 +118,24 @@ Full report: `runs/nextlens_results.txt`. Qwen / SmolLM2 / OLMo.
 
 **P35b and P37b (Dec 8, second run):**
 
-- **P35b fails (0 of 3): the "later" channel does not make the model say the word later, even at 8x the dose.** The
-  calibration never reached its 50% target: at the largest dose (6.4 x |h|) the "now" push puts the word in the first 4
-  tokens 0.1% / 17% / 62% of the time (Qwen resists even that). At that dose the plain "later" push appears early
-  0.0% / 1.7% / 2.5% of the time, and the "later" push with its "now" part removed 0.0% / 0.9% / 0.3%. So the early
-  blurting of "later" came from its "now" component. But neither puts the word into the text later: "only after the
-  first 4 tokens" rates are 0.2-0.4% for every push, random included. The delayed lift measured under teacher forcing
-  (P34, +0.2 to +0.56 nats) is a small bias on probabilities, far from enough to change what the model writes. **"Plant
-  a topic for later" with one push at one position does not work in these models.**
-- **P37b: the relay heads prefer the delayed horizon.** Restored from the pushed position itself onward, the top 8
-  heads remove 19% / 14% / 23% of the next-token lift and 61% / 70% / 69% of the delayed lift; 8 layer-matched random
-  heads remove 0-3% of either. So the same few heads carry about 3-5 times more of the push's delayed effect than of
-  its immediate one.
+- **P35b fails (0 of 3): one push does not make the model say the word later. OLMo is the clean case.** Calibration
+  reached its 50% target only in OLMo (72% on calibration, 61.6% on held-out words for the "now" push at 6.4 x |h|);
+  Qwen (0.1%) and SmolLM2 (17%) never did, so their negatives are weaker. In OLMo, at a dose that makes the "now" push
+  say the word right away most of the time, the "later" push with its "now" part removed produced a late-only mention in
+  0.2% of trials, the same as a random push. It was also as silent as random in the first 4 tokens (0.3% vs 0.0%), which
+  is close to expected by construction: it is orthogonal to the averaged next-token gradient. The plain "later" push
+  blurted 2.5%, so that bleed came from its "now" part. The delayed lift under teacher forcing (P34, +0.2 to +0.56
+  nats, a 1.2-1.7x probability nudge) is far too small to change what greedy decoding writes. **"Plant a topic for later"
+  with one push at one position does not work in these models.** Whether the same route carries information the model
+  uses without ever saying the word is a different question (P38's).
+- **P37b: the delayed effect depends far more on these heads than the immediate one does.** Restored from the pushed
+  position itself onward, the top 8 heads remove 19% / 14% / 23% of the next-token lift and 61% / 70% / 69% of the delayed
+  lift; 8 layer-matched random heads remove 0-3% of either. Careful with "3-5x": that is a ratio of fractions. In nats
+  the top 8 remove 0.41 / 0.34 / 0.38 now and 0.26 / 0.38 / 0.20 later, because the delayed lift starts much smaller. And
+  the denominators differ in kind (Neon): the delayed lift can only cross positions through attention, while the
+  next-token lift also has a direct road through the residual stream and the MLPs at the pushed position. P37c
+  (added after this run, not yet run) restores every head from the pushed position on, to measure how much of the
+  next-token lift goes through attention at all.
 
 **Where the two runs leave it.** Holding: the lens splits into "now" and "later" channels that act differently (P34);
 a push's reach shrinks with depth (P36); a few attention heads relay a push to later tokens (P37), and they favour the
