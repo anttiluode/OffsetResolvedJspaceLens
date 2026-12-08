@@ -1,0 +1,40 @@
+P39, the relay heads' weights. 2026-12-08 13:47
+Written before any run (Dec 8 2026, after P37c was seen):
+  P39  Weights only, direct path. For each head at or after the push layer: the norm of W_O,h W_V,h applied
+       to the "later" lens direction at depth 0.33 (input-norm gain folded in where the model has one), divided
+       by the same head's mean on random directions ("selectivity"). The 8 P37 heads have higher mean
+       selectivity for "later" than 8 layer-matched random heads (mean of 20 draws); 95% interval (bootstrap over
+       the held-out half of the words) of the difference above 0. In two of three models.
+  P39b (descriptive) The same for the "now" direction; each P37 head's percentile among the heads of its own
+       layer; and whether the P37 heads favour "later" over "now" more than random heads do.
+  If P39 fails, the relay is more likely in where the heads look (query-key) than in what they pass on.
+
+[Qwen3-1.7B] loading Qwen/Qwen3-1.7B
+
+== Qwen3-1.7B ==  (100 held-out words, heads in layers 9-27)
+  selectivity for later: P37 top 8 1.53x, layer-matched random 8 1.03x (difference +0.506 [+0.497, +0.514])
+  selectivity for now  : P37 top 8 0.89x, layer-matched random 8 0.92x (difference -0.036 [-0.043, -0.030])
+  later/now ratio: top 8 1.73, random 8 1.12 (difference +0.611 [+0.598, +0.623])
+  P37 heads (later selectivity, percentile within their layer): L18H12 1.51x 100%, L17H6 1.28x 93%, L15H8 2.01x 100%, L10H6 2.77x 100%, L24H2 1.10x 93%, L14H4 1.53x 100%, L16H5 1.07x 73%, L19H6 1.00x 67%; mean percentile 91% (chance 50%)
+  most selective heads for later, any layer: L10H6 2.77x, L9H14 2.33x, L10H7 2.08x, L9H6 2.06x, L15H8 2.01x, L9H15 1.99x, L19H15 1.83x, L9H7 1.62x
+
+[SmolLM2-1.7B] loading HuggingFaceTB/SmolLM2-1.7B
+
+== SmolLM2-1.7B ==  (100 held-out words, heads in layers 8-23)
+  selectivity for later: P37 top 8 2.13x, layer-matched random 8 0.97x (difference +1.161 [+1.126, +1.200])
+  selectivity for now  : P37 top 8 0.86x, layer-matched random 8 0.91x (difference -0.045 [-0.051, -0.038])
+  later/now ratio: top 8 2.48, random 8 1.08 (difference +1.398 [+1.358, +1.439])
+  P37 heads (later selectivity, percentile within their layer): L13H19 3.25x 100%, L16H1 1.86x 100%, L8H13 4.58x 100%, L17H11 1.83x 97%, L18H15 1.07x 68%, L15H24 2.10x 94%, L14H10 1.06x 90%, L20H23 1.32x 84%; mean percentile 92% (chance 50%)
+  most selective heads for later, any layer: L8H13 4.58x, L13H19 3.25x, L15H28 2.81x, L8H21 2.71x, L9H4 2.53x, L13H7 2.35x, L9H5 2.27x, L15H23 2.20x
+
+[OLMo-2-1B] loading allenai/OLMo-2-0425-1B
+
+== OLMo-2-1B ==  (100 held-out words, heads in layers 5-15)
+  selectivity for later: P37 top 8 1.47x, layer-matched random 8 1.04x (difference +0.428 [+0.403, +0.460])
+  selectivity for now  : P37 top 8 0.97x, layer-matched random 8 0.98x (difference -0.006 [-0.011, -0.001])
+  later/now ratio: top 8 1.51, random 8 1.07 (difference +0.444 [+0.416, +0.477])
+  P37 heads (later selectivity, percentile within their layer): L11H6 2.21x 100%, L10H1 1.14x 93%, L13H11 1.66x 100%, L15H12 1.01x 40%, L15H8 1.04x 53%, L6H0 2.21x 100%, L6H2 1.08x 53%, L9H1 1.42x 100%; mean percentile 80% (chance 50%)
+  most selective heads for later, any layer: L11H6 2.21x, L6H0 2.21x, L13H11 1.66x, L5H11 1.65x, L10H11 1.56x, L8H11 1.51x, L9H1 1.42x, L5H13 1.35x
+
+== verdict (needs two of three models) ==
+  P39: 3 of 3 -> HOLDS
