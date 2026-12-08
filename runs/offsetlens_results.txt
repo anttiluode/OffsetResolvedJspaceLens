@@ -1,0 +1,432 @@
+Offset-resolved J-space lens. 2026-12-07 20:06
+Written before any real run (Dec 7 2026):
+  P31a  A word's now/later angle (mean over the 12 depths, from half A of the passages) predicts how far
+        its lens vector moves between depths (raw drift, from half B): partial Spearman > 0 with a 95%
+        bootstrap interval above 0, controlling for token id (frequency), the later/now size ratio and the
+        word's split-half reliability. In two of three models.
+  P31b  The same for relational drift (how its cosines to 256 anchor words change between depths).
+        Lap turn is reported, not scored.
+  P32   A changing mix of two FIXED directions per word (its now- and later-directions averaged over 6
+        training depths) predicts its lens vector at the 6 held-out depths better than (i) its single
+        average direction and (ii) the same mix with another word's later-direction: mean cosine at least
+        0.02 higher than both, 95% interval above 0. Mixing angle per depth fitted on the other half of
+        the words. In two of three models.
+  P33   Cross-model word identification from fingerprints rebuilt from that two-direction model keeps at
+        least half the top-1 accuracy of the real journeys (change shape, mean over the six model pairs), and
+        more than 1% top-1.
+  P34   At depth 0.33, equal pushes: the now-direction beats the later-direction at the next token, AND the
+        later-direction beats the now-direction 5-16 tokens later; both 95% intervals above 0. In two of
+        three models.
+
+[Qwen3-1.7B] loading Qwen/Qwen3-1.7B
+[Qwen3-1.7B] 32 lens passages (MathematicalQualiaClaude2's, tokens min 144)
+[Qwen3-1.7B] extracting the offset-resolved lens: 32 passages x 2 output positions, 128 backward passes each, at layers [3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 24, 26]
+    context 1/64 (passage 0, output position 111)  1.4 min this session, eta 89 min, rows per pass 16
+    passes became 11x slower per row than the best so far (GPU memory spilling into system RAM, or another program using the GPU): rows per pass -> 8. Same result. Closing other GPU programs helps.
+    context 2/64 (passage 0, output position 143)  3.9 min this session, eta 122 min, rows per pass 8
+    context 3/64 (passage 1, output position 111)  5.4 min this session, eta 110 min, rows per pass 8
+    context 4/64 (passage 1, output position 143)  7.4 min this session, eta 111 min, rows per pass 8
+    context 5/64 (passage 2, output position 111)  9.6 min this session, eta 113 min, rows per pass 8
+    context 6/64 (passage 2, output position 143)  11.6 min this session, eta 112 min, rows per pass 8
+    context 7/64 (passage 3, output position 111)  13.0 min this session, eta 106 min, rows per pass 8
+    context 8/64 (passage 3, output position 143)  15.0 min this session, eta 105 min, rows per pass 8
+    context 9/64 (passage 4, output position 111)  17.2 min this session, eta 105 min, rows per pass 8
+    context 10/64 (passage 4, output position 143)  19.2 min this session, eta 103 min, rows per pass 8
+    context 11/64 (passage 5, output position 111)  20.6 min this session, eta 99 min, rows per pass 8
+    context 12/64 (passage 5, output position 143)  22.6 min this session, eta 98 min, rows per pass 8
+    context 13/64 (passage 6, output position 111)  24.7 min this session, eta 97 min, rows per pass 8
+    context 14/64 (passage 6, output position 143)  26.7 min this session, eta 95 min, rows per pass 8
+    context 15/64 (passage 7, output position 111)  28.2 min this session, eta 92 min, rows per pass 8
+    context 16/64 (passage 7, output position 143)  30.1 min this session, eta 90 min, rows per pass 8
+    context 17/64 (passage 8, output position 111)  32.3 min this session, eta 89 min, rows per pass 8
+    context 18/64 (passage 8, output position 143)  34.3 min this session, eta 88 min, rows per pass 8
+    context 19/64 (passage 9, output position 111)  35.7 min this session, eta 85 min, rows per pass 8
+    context 20/64 (passage 9, output position 143)  37.7 min this session, eta 83 min, rows per pass 8
+    context 21/64 (passage 10, output position 111)  39.8 min this session, eta 82 min, rows per pass 8
+    context 22/64 (passage 10, output position 143)  41.8 min this session, eta 80 min, rows per pass 8
+    context 23/64 (passage 11, output position 111)  43.3 min this session, eta 77 min, rows per pass 8
+    context 24/64 (passage 11, output position 143)  45.2 min this session, eta 75 min, rows per pass 8
+    context 25/64 (passage 12, output position 111)  47.4 min this session, eta 74 min, rows per pass 8
+    context 26/64 (passage 12, output position 143)  49.4 min this session, eta 72 min, rows per pass 8
+    context 27/64 (passage 13, output position 111)  50.8 min this session, eta 70 min, rows per pass 8
+    context 28/64 (passage 13, output position 143)  52.8 min this session, eta 68 min, rows per pass 8
+    context 29/64 (passage 14, output position 111)  54.9 min this session, eta 66 min, rows per pass 8
+    context 30/64 (passage 14, output position 143)  56.9 min this session, eta 64 min, rows per pass 8
+    context 31/64 (passage 15, output position 111)  58.4 min this session, eta 62 min, rows per pass 8
+    context 32/64 (passage 15, output position 143)  60.3 min this session, eta 60 min, rows per pass 8
+    context 33/64 (passage 16, output position 111)  62.5 min this session, eta 59 min, rows per pass 8
+    context 34/64 (passage 16, output position 143)  64.5 min this session, eta 57 min, rows per pass 8
+    context 35/64 (passage 17, output position 111)  65.9 min this session, eta 55 min, rows per pass 8
+    context 36/64 (passage 17, output position 143)  67.9 min this session, eta 53 min, rows per pass 8
+    context 37/64 (passage 18, output position 111)  70.0 min this session, eta 51 min, rows per pass 8
+    context 38/64 (passage 18, output position 143)  72.0 min this session, eta 49 min, rows per pass 8
+    context 39/64 (passage 19, output position 111)  73.5 min this session, eta 47 min, rows per pass 8
+    context 40/64 (passage 19, output position 143)  75.4 min this session, eta 45 min, rows per pass 8
+    context 41/64 (passage 20, output position 111)  77.6 min this session, eta 44 min, rows per pass 8
+    context 42/64 (passage 20, output position 143)  79.6 min this session, eta 42 min, rows per pass 8
+    context 43/64 (passage 21, output position 111)  81.0 min this session, eta 40 min, rows per pass 8
+    context 44/64 (passage 21, output position 143)  83.0 min this session, eta 38 min, rows per pass 8
+    context 45/64 (passage 22, output position 111)  85.1 min this session, eta 36 min, rows per pass 8
+    context 46/64 (passage 22, output position 143)  87.1 min this session, eta 34 min, rows per pass 8
+    context 47/64 (passage 23, output position 111)  88.5 min this session, eta 32 min, rows per pass 8
+    context 48/64 (passage 23, output position 143)  90.5 min this session, eta 30 min, rows per pass 8
+    context 49/64 (passage 24, output position 111)  92.7 min this session, eta 28 min, rows per pass 8
+    context 50/64 (passage 24, output position 143)  94.6 min this session, eta 26 min, rows per pass 8
+    context 51/64 (passage 25, output position 111)  96.1 min this session, eta 24 min, rows per pass 8
+    context 52/64 (passage 25, output position 143)  98.1 min this session, eta 23 min, rows per pass 8
+    context 53/64 (passage 26, output position 111)  100.2 min this session, eta 21 min, rows per pass 8
+    context 54/64 (passage 26, output position 143)  102.2 min this session, eta 19 min, rows per pass 8
+    context 55/64 (passage 27, output position 111)  103.6 min this session, eta 17 min, rows per pass 8
+    context 56/64 (passage 27, output position 143)  105.6 min this session, eta 15 min, rows per pass 8
+    context 57/64 (passage 28, output position 111)  107.8 min this session, eta 13 min, rows per pass 8
+    context 58/64 (passage 28, output position 143)  109.7 min this session, eta 11 min, rows per pass 8
+    context 59/64 (passage 29, output position 111)  111.2 min this session, eta 9 min, rows per pass 8
+    context 60/64 (passage 29, output position 143)  113.1 min this session, eta 8 min, rows per pass 8
+    context 61/64 (passage 30, output position 111)  115.3 min this session, eta 6 min, rows per pass 8
+    context 62/64 (passage 30, output position 143)  117.2 min this session, eta 4 min, rows per pass 8
+    context 63/64 (passage 31, output position 111)  118.7 min this session, eta 2 min, rows per pass 8
+    context 64/64 (passage 31, output position 143)  120.7 min this session, eta 0 min, rows per pass 8
+[Qwen3-1.7B] saved runs\Qwen3-1.7B\slices.pt
+[Qwen3-1.7B] word vectors for 2758 words + 256 anchors at 12 depths
+    depth 1/12 (layer 3) done
+    depth 2/12 (layer 5) done
+    depth 3/12 (layer 7) done
+    depth 4/12 (layer 9) done
+    depth 5/12 (layer 11) done
+    depth 6/12 (layer 13) done
+    depth 7/12 (layer 15) done
+    depth 8/12 (layer 17) done
+    depth 9/12 (layer 19) done
+    depth 10/12 (layer 21) done
+    depth 11/12 (layer 24) done
+    depth 12/12 (layer 26) done
+[Qwen3-1.7B] fingerprints from the real, mixture, now and later journeys
+[Qwen3-1.7B] steering at layer 9: 200 words x 24 contexts, directions ['now', 'later', 'full', 'random']
+    calibration c=0.05: median next-token lift 0.32 nats
+    calibration c=0.1: median next-token lift 0.54 nats
+    calibration c=0.2: median next-token lift 0.86 nats
+    calibration c=0.4: median next-token lift 1.35 nats
+    calibration c=0.8: median next-token lift 2.66 nats
+    calibration c=1.6: median next-token lift 5.93 nats
+    calibration c=3.2: median next-token lift 10.69 nats
+    dose c=0.8 (median calibration lift 2.66); |h| at layer 9 = 63.1
+    now     next token +5.377   5-16 later +0.2235
+    later   next token +2.203   5-16 later +0.4165
+    full    next token +3.452   5-16 later +0.4275
+    random  next token +0.312   5-16 later +0.0145
+[Qwen3-1.7B] done in 134 min
+
+== Qwen3-1.7B ==
+  sum of the slices vs the broad lens (median cos per depth): 0.74 0.80 0.87 0.92 0.93 0.95 0.97 0.98 0.98 0.99 1.00 1.00
+  split-half reliability per slice (median cos, mean over depths): now(0) 0.66  1 0.46  2-4 0.55  5-16 0.65  17-48 0.77  49-95 0.86
+  depth  layer  share of the lens (|slice| / sum)                      pull per position (x1000)                angle now/later  mix angle
+  0.100      3   0.19  0.10  0.17  0.16  0.19  0.20   14880.37 7548.88 4434.93 1118.52 614.19 829.76     86.5         81.0
+  0.177      5   0.21  0.09  0.15  0.15  0.19  0.21   13123.93 5885.75 3248.12 859.90 513.18 680.45     83.9         75.0
+  0.255      7   0.20  0.08  0.13  0.15  0.20  0.23   11060.43 4523.71 2491.82 726.71 473.13 659.09     81.3         78.5
+  0.332      9   0.21  0.07  0.12  0.15  0.22  0.24   10287.35 3350.99 1935.54 652.89 442.82 585.16     77.3         72.0
+  0.409     11   0.28  0.08  0.13  0.16  0.19  0.16   8749.00 2425.37 1432.09 458.11 251.27 241.56     73.1         62.5
+  0.486     13   0.28  0.07  0.13  0.16  0.20  0.16   7785.55 1974.72 1219.00 409.31 231.14 226.13     70.7         59.5
+  0.564     15   0.27  0.06  0.11  0.15  0.21  0.19   7359.47 1692.45 1039.42 372.47 239.19 258.24     71.1         66.5
+  0.641     17   0.41  0.08  0.13  0.13  0.15  0.11   6851.48 1309.72 738.96 205.07 102.46  89.27     65.0         45.0
+  0.718     19   0.55  0.07  0.09  0.09  0.11  0.09   6246.77 797.51 340.55  93.03  52.79  49.75     66.9         30.5
+  0.795     21   0.67  0.05  0.07  0.07  0.08  0.06   5179.89 374.88 179.28  51.30  25.02  21.77     63.5         18.0
+  0.873     24   0.79  0.04  0.05  0.05  0.04  0.03   4719.19 218.81 107.84  24.50  10.69   8.32     59.0         13.0
+  0.950     26   0.85  0.03  0.03  0.03  0.03  0.02   4378.98 150.51  60.24  14.44   6.99   5.58     69.6          9.5
+     (slices: now(0), 1, 2-4, 5-16, 17-48, 49-95; mix angle 0 = all now, 90 = all later)
+  how much each slice turns: mean cos between neighbouring depths / between the first and last depth: now 0.82 / 0.16   later 0.64 / 0.06   full 0.75 / 0.10
+  P31a raw drift: partial rho +0.041 [+0.001, +0.077]  (plain +0.167)
+  P31b relational drift: partial rho -0.068 [-0.106, -0.034]  (plain +0.017)
+  (lap turn, descriptive: partial rho +0.221)
+  smallest now/later angle: colour, writing, kids, researchers, students, teachers, medical, teacher, drugs, workers, global, swim, tests, programs, testing, doctor, integr, engineering, development, research
+  largest now/later angle:  isinstance, him, them, ones, elif, stri, sever, tend, cul, afford, else, iss, dis, beg, lik, purs, happ, aspects, elev, the
+  P32 mean cos at held-out depths: mixture 0.691  single 0.667  null_mixture 0.642  neighbours 0.845  now_only 0.563  later_only 0.555
+     mixture - single: +0.0240 [+0.0239, +0.0241]
+     mixture - null_mixture: +0.0489 [+0.0485, +0.0493]
+     mixture - neighbours: -0.1544 [-0.1546, -0.1542]
+  P34 steering at layer 9 (dose c=0.8): lift in nats, next token / mean of 5-16 later
+     now     +5.377 / +0.2235
+     later   +2.203 / +0.4165
+     full    +3.452 / +0.4275
+     random  +0.312 / +0.0145
+     now - later at the next token: +3.174 [+3.102, +3.246]
+     later - now 5-16 tokens later: +0.1929 [+0.1844, +0.2018]
+
+[SmolLM2-1.7B] loading HuggingFaceTB/SmolLM2-1.7B
+[SmolLM2-1.7B] 32 lens passages (MathematicalQualiaClaude2's, tokens min 144)
+[SmolLM2-1.7B] extracting the offset-resolved lens: 32 passages x 2 output positions, 128 backward passes each, at layers [2, 4, 6, 8, 9, 11, 13, 15, 17, 18, 20, 22]
+    context 1/64 (passage 0, output position 111)  1.3 min this session, eta 82 min, rows per pass 16
+    context 2/64 (passage 0, output position 143)  3.1 min this session, eta 95 min, rows per pass 16
+    context 3/64 (passage 1, output position 111)  4.4 min this session, eta 89 min, rows per pass 16
+    context 4/64 (passage 1, output position 143)  6.1 min this session, eta 91 min, rows per pass 16
+    context 5/64 (passage 2, output position 111)  8.1 min this session, eta 95 min, rows per pass 16
+    context 6/64 (passage 2, output position 143)  9.8 min this session, eta 95 min, rows per pass 16
+    context 7/64 (passage 3, output position 111)  11.1 min this session, eta 91 min, rows per pass 16
+    context 8/64 (passage 3, output position 143)  12.9 min this session, eta 90 min, rows per pass 16
+    context 9/64 (passage 4, output position 111)  14.9 min this session, eta 91 min, rows per pass 16
+    context 10/64 (passage 4, output position 143)  16.6 min this session, eta 90 min, rows per pass 16
+    context 11/64 (passage 5, output position 111)  17.9 min this session, eta 86 min, rows per pass 16
+    context 12/64 (passage 5, output position 143)  19.6 min this session, eta 85 min, rows per pass 16
+    context 13/64 (passage 6, output position 111)  21.6 min this session, eta 85 min, rows per pass 16
+    context 14/64 (passage 6, output position 143)  23.4 min this session, eta 83 min, rows per pass 16
+    context 15/64 (passage 7, output position 111)  24.7 min this session, eta 81 min, rows per pass 16
+    context 16/64 (passage 7, output position 143)  26.4 min this session, eta 79 min, rows per pass 16
+    context 17/64 (passage 8, output position 111)  28.4 min this session, eta 79 min, rows per pass 16
+    context 18/64 (passage 8, output position 143)  30.1 min this session, eta 77 min, rows per pass 16
+    context 19/64 (passage 9, output position 111)  31.4 min this session, eta 74 min, rows per pass 16
+    context 20/64 (passage 9, output position 143)  33.2 min this session, eta 73 min, rows per pass 16
+    context 21/64 (passage 10, output position 111)  35.2 min this session, eta 72 min, rows per pass 16
+    context 22/64 (passage 10, output position 143)  36.9 min this session, eta 70 min, rows per pass 16
+    context 23/64 (passage 11, output position 111)  38.2 min this session, eta 68 min, rows per pass 16
+    context 24/64 (passage 11, output position 143)  39.9 min this session, eta 67 min, rows per pass 16
+    context 25/64 (passage 12, output position 111)  41.9 min this session, eta 65 min, rows per pass 16
+    context 26/64 (passage 12, output position 143)  43.7 min this session, eta 64 min, rows per pass 16
+    context 27/64 (passage 13, output position 111)  45.0 min this session, eta 62 min, rows per pass 16
+    context 28/64 (passage 13, output position 143)  46.7 min this session, eta 60 min, rows per pass 16
+    context 29/64 (passage 14, output position 111)  48.7 min this session, eta 59 min, rows per pass 16
+    context 30/64 (passage 14, output position 143)  50.4 min this session, eta 57 min, rows per pass 16
+    context 31/64 (passage 15, output position 111)  51.7 min this session, eta 55 min, rows per pass 16
+    context 32/64 (passage 15, output position 143)  53.5 min this session, eta 53 min, rows per pass 16
+    context 33/64 (passage 16, output position 111)  55.5 min this session, eta 52 min, rows per pass 16
+    context 34/64 (passage 16, output position 143)  57.2 min this session, eta 50 min, rows per pass 16
+    context 35/64 (passage 17, output position 111)  58.5 min this session, eta 48 min, rows per pass 16
+    context 36/64 (passage 17, output position 143)  60.3 min this session, eta 47 min, rows per pass 16
+    context 37/64 (passage 18, output position 111)  62.3 min this session, eta 45 min, rows per pass 16
+    context 38/64 (passage 18, output position 143)  64.0 min this session, eta 44 min, rows per pass 16
+    context 39/64 (passage 19, output position 111)  65.3 min this session, eta 42 min, rows per pass 16
+    context 40/64 (passage 19, output position 143)  67.0 min this session, eta 40 min, rows per pass 16
+    context 41/64 (passage 20, output position 111)  69.0 min this session, eta 39 min, rows per pass 16
+    context 42/64 (passage 20, output position 143)  70.8 min this session, eta 37 min, rows per pass 16
+    context 43/64 (passage 21, output position 111)  72.1 min this session, eta 35 min, rows per pass 16
+    context 44/64 (passage 21, output position 143)  73.8 min this session, eta 34 min, rows per pass 16
+    context 45/64 (passage 22, output position 111)  75.8 min this session, eta 32 min, rows per pass 16
+    context 46/64 (passage 22, output position 143)  77.6 min this session, eta 30 min, rows per pass 16
+    context 47/64 (passage 23, output position 111)  78.9 min this session, eta 29 min, rows per pass 16
+    context 48/64 (passage 23, output position 143)  80.6 min this session, eta 27 min, rows per pass 16
+    context 49/64 (passage 24, output position 111)  82.6 min this session, eta 25 min, rows per pass 16
+    context 50/64 (passage 24, output position 143)  84.3 min this session, eta 24 min, rows per pass 16
+    context 51/64 (passage 25, output position 111)  85.6 min this session, eta 22 min, rows per pass 16
+    context 52/64 (passage 25, output position 143)  87.4 min this session, eta 20 min, rows per pass 16
+    context 53/64 (passage 26, output position 111)  89.4 min this session, eta 19 min, rows per pass 16
+    context 54/64 (passage 26, output position 143)  91.1 min this session, eta 17 min, rows per pass 16
+    context 55/64 (passage 27, output position 111)  92.4 min this session, eta 15 min, rows per pass 16
+    context 56/64 (passage 27, output position 143)  94.1 min this session, eta 13 min, rows per pass 16
+    context 57/64 (passage 28, output position 111)  96.1 min this session, eta 12 min, rows per pass 16
+    context 58/64 (passage 28, output position 143)  97.9 min this session, eta 10 min, rows per pass 16
+    context 59/64 (passage 29, output position 111)  99.2 min this session, eta 8 min, rows per pass 16
+    context 60/64 (passage 29, output position 143)  100.9 min this session, eta 7 min, rows per pass 16
+    context 61/64 (passage 30, output position 111)  102.9 min this session, eta 5 min, rows per pass 16
+    context 62/64 (passage 30, output position 143)  104.6 min this session, eta 3 min, rows per pass 16
+    context 63/64 (passage 31, output position 111)  105.9 min this session, eta 2 min, rows per pass 16
+    context 64/64 (passage 31, output position 143)  107.7 min this session, eta 0 min, rows per pass 16
+[SmolLM2-1.7B] saved runs\SmolLM2-1.7B\slices.pt
+[SmolLM2-1.7B] word vectors for 2758 words + 256 anchors at 12 depths
+    depth 1/12 (layer 2) done
+    depth 2/12 (layer 4) done
+    depth 3/12 (layer 6) done
+    depth 4/12 (layer 8) done
+    depth 5/12 (layer 9) done
+    depth 6/12 (layer 11) done
+    depth 7/12 (layer 13) done
+    depth 8/12 (layer 15) done
+    depth 9/12 (layer 17) done
+    depth 10/12 (layer 18) done
+    depth 11/12 (layer 20) done
+    depth 12/12 (layer 22) done
+[SmolLM2-1.7B] fingerprints from the real, mixture, now and later journeys
+[SmolLM2-1.7B] steering at layer 8: 200 words x 24 contexts, directions ['now', 'later', 'full', 'random']
+    calibration c=0.05: median next-token lift 0.19 nats
+    calibration c=0.1: median next-token lift 0.41 nats
+    calibration c=0.2: median next-token lift 0.81 nats
+    calibration c=0.4: median next-token lift 1.81 nats
+    calibration c=0.8: median next-token lift 4.01 nats
+    calibration c=1.6: median next-token lift 6.96 nats
+    calibration c=3.2: median next-token lift 10.69 nats
+    dose c=0.8 (median calibration lift 4.01); |h| at layer 8 = 133.9
+    now     next token +3.678   5-16 later +0.0381
+    later   next token +2.455   5-16 later +0.5588
+    full    next token +3.356   5-16 later +0.3309
+    random  next token +0.390   5-16 later +0.0236
+[SmolLM2-1.7B] done in 120 min
+
+== SmolLM2-1.7B ==
+  sum of the slices vs the broad lens (median cos per depth): 0.49 0.64 0.74 0.82 0.85 0.88 0.92 0.95 0.98 0.98 0.99 1.00
+  split-half reliability per slice (median cos, mean over depths): now(0) 0.61  1 0.37  2-4 0.41  5-16 0.51  17-48 0.66  49-95 0.75
+  depth  layer  share of the lens (|slice| / sum)                      pull per position (x1000)                angle now/later  mix angle
+  0.100      2   0.25  0.16  0.13  0.16  0.16  0.13   6216.32 4089.76 1071.73 351.99 165.82 157.85     90.3         67.0
+  0.177      4   0.29  0.16  0.12  0.15  0.16  0.12   4903.22 2692.23 674.59 231.26 116.17  95.52     89.2         61.0
+  0.255      6   0.30  0.13  0.11  0.15  0.17  0.13   4034.76 1766.50 528.68 188.72  96.88  83.12     83.9         62.0
+  0.332      8   0.29  0.10  0.11  0.15  0.19  0.16   3440.60 1145.36 433.97 153.32  94.75  90.93     83.4         65.0
+  0.409      9   0.31  0.10  0.12  0.15  0.19  0.13   3256.49 1019.57 427.63 140.43  81.40  66.43     81.4         63.0
+  0.486     11   0.33  0.08  0.13  0.15  0.18  0.12   3367.70 848.21 451.62 137.88  77.40  56.27     78.0         55.5
+  0.564     13   0.34  0.08  0.12  0.15  0.18  0.12   3719.60 858.06 462.45 146.21  83.56  65.33     73.7         57.5
+  0.641     15   0.40  0.08  0.12  0.14  0.16  0.11   4557.80 888.85 452.54 143.50  74.50  58.20     65.6         47.5
+  0.718     17   0.53  0.08  0.10  0.11  0.11  0.07   5294.67 797.70 338.43 100.43  43.91  31.36     58.3         36.0
+  0.795     18   0.62  0.07  0.08  0.09  0.09  0.06   5557.33 610.70 239.55  69.32  34.41  25.50     57.7         28.5
+  0.873     20   0.73  0.05  0.06  0.06  0.06  0.04   5662.04 353.61 145.72  40.13  19.89  15.52     51.7         22.5
+  0.950     22   0.80  0.04  0.05  0.05  0.04  0.02   5444.63 259.58 110.44  28.09  11.93   7.67     47.8         17.0
+     (slices: now(0), 1, 2-4, 5-16, 17-48, 49-95; mix angle 0 = all now, 90 = all later)
+  how much each slice turns: mean cos between neighbouring depths / between the first and last depth: now 0.82 / 0.09   later 0.73 / 0.03   full 0.79 / 0.07
+  P31a raw drift: partial rho +0.102 [+0.071, +0.141]  (plain +0.333)
+  P31b relational drift: partial rho +0.155 [+0.122, +0.192]  (plain +0.056)
+  (lap turn, descriptive: partial rho +0.135)
+  smallest now/later angle: options, kids, option, images, bigger, targets, memory, argument, photos, image, funding, limitations, listening, arguments, comparison, consumers, stories, examples, debate, reality
+  largest now/later angle:  the, them, they, that, him, its, one, two, this, per, those, what, some, which, both, their, three, there, these, his
+  P32 mean cos at held-out depths: mixture 0.702  single 0.686  null_mixture 0.622  neighbours 0.874  now_only 0.561  later_only 0.566
+     mixture - single: +0.0168 [+0.0167, +0.0169]
+     mixture - null_mixture: +0.0809 [+0.0803, +0.0815]
+     mixture - neighbours: -0.1717 [-0.1719, -0.1714]
+  P34 steering at layer 8 (dose c=0.8): lift in nats, next token / mean of 5-16 later
+     now     +3.678 / +0.0381
+     later   +2.455 / +0.5588
+     full    +3.356 / +0.3309
+     random  +0.390 / +0.0236
+     now - later at the next token: +1.223 [+1.143, +1.304]
+     later - now 5-16 tokens later: +0.5207 [+0.5053, +0.5372]
+
+[OLMo-2-1B] loading allenai/OLMo-2-0425-1B
+[OLMo-2-1B] 32 lens passages (MathematicalQualiaClaude2's, tokens min 144)
+[OLMo-2-1B] extracting the offset-resolved lens: 32 passages x 2 output positions, 128 backward passes each, at layers [2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14]
+    context 1/64 (passage 0, output position 111)  1.0 min this session, eta 64 min, rows per pass 16
+    context 2/64 (passage 0, output position 143)  2.4 min this session, eta 73 min, rows per pass 16
+    context 3/64 (passage 1, output position 111)  3.4 min this session, eta 68 min, rows per pass 16
+    context 4/64 (passage 1, output position 143)  4.7 min this session, eta 71 min, rows per pass 16
+    context 5/64 (passage 2, output position 111)  6.4 min this session, eta 76 min, rows per pass 16
+    context 6/64 (passage 2, output position 143)  7.7 min this session, eta 75 min, rows per pass 16
+    context 7/64 (passage 3, output position 111)  8.8 min this session, eta 71 min, rows per pass 16
+    context 8/64 (passage 3, output position 143)  10.1 min this session, eta 71 min, rows per pass 16
+    context 9/64 (passage 4, output position 111)  11.8 min this session, eta 72 min, rows per pass 16
+    context 10/64 (passage 4, output position 143)  13.1 min this session, eta 71 min, rows per pass 16
+    context 11/64 (passage 5, output position 111)  14.2 min this session, eta 68 min, rows per pass 16
+    context 12/64 (passage 5, output position 143)  15.5 min this session, eta 67 min, rows per pass 16
+    context 13/64 (passage 6, output position 111)  17.2 min this session, eta 67 min, rows per pass 16
+    context 14/64 (passage 6, output position 143)  18.5 min this session, eta 66 min, rows per pass 16
+    context 15/64 (passage 7, output position 111)  19.5 min this session, eta 64 min, rows per pass 16
+    context 16/64 (passage 7, output position 143)  20.9 min this session, eta 63 min, rows per pass 16
+    context 17/64 (passage 8, output position 111)  22.6 min this session, eta 62 min, rows per pass 16
+    context 18/64 (passage 8, output position 143)  23.9 min this session, eta 61 min, rows per pass 16
+    context 19/64 (passage 9, output position 111)  24.9 min this session, eta 59 min, rows per pass 16
+    context 20/64 (passage 9, output position 143)  26.3 min this session, eta 58 min, rows per pass 16
+    context 21/64 (passage 10, output position 111)  28.0 min this session, eta 57 min, rows per pass 16
+    context 22/64 (passage 10, output position 143)  29.3 min this session, eta 56 min, rows per pass 16
+    context 23/64 (passage 11, output position 111)  30.3 min this session, eta 54 min, rows per pass 16
+    context 24/64 (passage 11, output position 143)  31.7 min this session, eta 53 min, rows per pass 16
+    context 25/64 (passage 12, output position 111)  33.4 min this session, eta 52 min, rows per pass 16
+    context 26/64 (passage 12, output position 143)  34.7 min this session, eta 51 min, rows per pass 16
+    context 27/64 (passage 13, output position 111)  35.7 min this session, eta 49 min, rows per pass 16
+    context 28/64 (passage 13, output position 143)  37.1 min this session, eta 48 min, rows per pass 16
+    context 29/64 (passage 14, output position 111)  38.8 min this session, eta 47 min, rows per pass 16
+    context 30/64 (passage 14, output position 143)  40.1 min this session, eta 45 min, rows per pass 16
+    context 31/64 (passage 15, output position 111)  41.1 min this session, eta 44 min, rows per pass 16
+    context 32/64 (passage 15, output position 143)  42.5 min this session, eta 42 min, rows per pass 16
+    context 33/64 (passage 16, output position 111)  44.2 min this session, eta 42 min, rows per pass 16
+    context 34/64 (passage 16, output position 143)  45.5 min this session, eta 40 min, rows per pass 16
+    context 35/64 (passage 17, output position 111)  46.5 min this session, eta 39 min, rows per pass 16
+    context 36/64 (passage 17, output position 143)  47.9 min this session, eta 37 min, rows per pass 16
+    context 37/64 (passage 18, output position 111)  49.6 min this session, eta 36 min, rows per pass 16
+    context 38/64 (passage 18, output position 143)  50.9 min this session, eta 35 min, rows per pass 16
+    context 39/64 (passage 19, output position 111)  51.9 min this session, eta 33 min, rows per pass 16
+    context 40/64 (passage 19, output position 143)  53.3 min this session, eta 32 min, rows per pass 16
+    context 41/64 (passage 20, output position 111)  55.0 min this session, eta 31 min, rows per pass 16
+    context 42/64 (passage 20, output position 143)  56.3 min this session, eta 29 min, rows per pass 16
+    context 43/64 (passage 21, output position 111)  57.3 min this session, eta 28 min, rows per pass 16
+    context 44/64 (passage 21, output position 143)  58.7 min this session, eta 27 min, rows per pass 16
+    context 45/64 (passage 22, output position 111)  60.4 min this session, eta 25 min, rows per pass 16
+    context 46/64 (passage 22, output position 143)  61.7 min this session, eta 24 min, rows per pass 16
+    context 47/64 (passage 23, output position 111)  62.7 min this session, eta 23 min, rows per pass 16
+    context 48/64 (passage 23, output position 143)  64.0 min this session, eta 21 min, rows per pass 16
+    context 49/64 (passage 24, output position 111)  65.8 min this session, eta 20 min, rows per pass 16
+    context 50/64 (passage 24, output position 143)  67.1 min this session, eta 19 min, rows per pass 16
+    context 51/64 (passage 25, output position 111)  68.1 min this session, eta 17 min, rows per pass 16
+    context 52/64 (passage 25, output position 143)  69.5 min this session, eta 16 min, rows per pass 16
+    context 53/64 (passage 26, output position 111)  71.2 min this session, eta 15 min, rows per pass 16
+    context 54/64 (passage 26, output position 143)  72.5 min this session, eta 13 min, rows per pass 16
+    context 55/64 (passage 27, output position 111)  73.5 min this session, eta 12 min, rows per pass 16
+    context 56/64 (passage 27, output position 143)  74.8 min this session, eta 11 min, rows per pass 16
+    context 57/64 (passage 28, output position 111)  76.6 min this session, eta 9 min, rows per pass 16
+    context 58/64 (passage 28, output position 143)  77.9 min this session, eta 8 min, rows per pass 16
+    context 59/64 (passage 29, output position 111)  78.9 min this session, eta 7 min, rows per pass 16
+    context 60/64 (passage 29, output position 143)  80.3 min this session, eta 5 min, rows per pass 16
+    context 61/64 (passage 30, output position 111)  82.0 min this session, eta 4 min, rows per pass 16
+    context 62/64 (passage 30, output position 143)  83.3 min this session, eta 3 min, rows per pass 16
+    context 63/64 (passage 31, output position 111)  84.3 min this session, eta 1 min, rows per pass 16
+    context 64/64 (passage 31, output position 143)  85.7 min this session, eta 0 min, rows per pass 16
+[OLMo-2-1B] saved runs\OLMo-2-1B\slices.pt
+[OLMo-2-1B] word vectors for 2758 words + 256 anchors at 12 depths
+    depth 1/12 (layer 2) done
+    depth 2/12 (layer 3) done
+    depth 3/12 (layer 4) done
+    depth 4/12 (layer 5) done
+    depth 5/12 (layer 6) done
+    depth 6/12 (layer 7) done
+    depth 7/12 (layer 8) done
+    depth 8/12 (layer 10) done
+    depth 9/12 (layer 11) done
+    depth 10/12 (layer 12) done
+    depth 11/12 (layer 13) done
+    depth 12/12 (layer 14) done
+[OLMo-2-1B] fingerprints from the real, mixture, now and later journeys
+[OLMo-2-1B] steering at layer 5: 200 words x 24 contexts, directions ['now', 'later', 'full', 'random']
+    calibration c=0.05: median next-token lift 0.09 nats
+    calibration c=0.1: median next-token lift 0.15 nats
+    calibration c=0.2: median next-token lift 0.34 nats
+    calibration c=0.4: median next-token lift 0.78 nats
+    calibration c=0.8: median next-token lift 2.70 nats
+    calibration c=1.6: median next-token lift 6.72 nats
+    calibration c=3.2: median next-token lift 13.36 nats
+    dose c=0.8 (median calibration lift 2.70); |h| at layer 5 = 9.0
+    now     next token +3.003   5-16 later +0.0394
+    later   next token +1.609   5-16 later +0.2840
+    full    next token +2.784   5-16 later +0.2366
+    random  next token +0.185   5-16 later +0.0098
+[OLMo-2-1B] done in 95 min
+
+== OLMo-2-1B ==
+  sum of the slices vs the broad lens (median cos per depth): 0.58 0.61 0.67 0.69 0.74 0.76 0.81 0.90 0.94 0.96 0.98 0.99
+  split-half reliability per slice (median cos, mean over depths): now(0) 0.52  1 0.31  2-4 0.31  5-16 0.38  17-48 0.52  49-95 0.56
+  depth  layer  share of the lens (|slice| / sum)                      pull per position (x1000)                angle now/later  mix angle
+  0.100      2   0.27  0.10  0.16  0.16  0.17  0.14   1572.10 552.09 314.24  83.88  40.64  38.91     88.4         58.5
+  0.177      3   0.30  0.10  0.16  0.17  0.16  0.11   1566.86 520.22 284.58  77.46  34.83  27.89     88.6         51.0
+  0.255      4   0.31  0.09  0.14  0.17  0.17  0.12   1582.84 470.12 247.79  75.76  35.96  30.95     86.9         54.5
+  0.332      5   0.32  0.09  0.14  0.17  0.17  0.11   1589.69 459.73 234.46  73.81  35.19  27.73     86.7         53.0
+  0.409      6   0.33  0.09  0.13  0.16  0.18  0.12   1689.82 450.12 226.65  74.81  37.26  30.39     86.0         55.5
+  0.486      7   0.34  0.09  0.13  0.16  0.17  0.11   1818.73 474.98 235.94  77.59  36.81  29.63     81.5         49.5
+  0.564      8   0.36  0.08  0.12  0.15  0.17  0.12   1950.62 451.62 216.87  72.67  36.68  31.44     80.6         49.5
+  0.641     10   0.42  0.08  0.12  0.14  0.14  0.09   2227.04 439.44 216.11  68.80  30.61  26.04     74.7         43.5
+  0.718     11   0.44  0.08  0.10  0.12  0.14  0.12   2664.90 465.04 210.43  68.11  35.39  36.64     72.8         47.5
+  0.795     12   0.57  0.07  0.09  0.10  0.09  0.08   3185.25 369.09 169.17  49.33  21.46  22.68     67.3         30.5
+  0.873     13   0.67  0.05  0.06  0.07  0.08  0.07   3592.31 283.44 117.50  33.03  17.99  19.11     62.3         24.0
+  0.950     14   0.72  0.05  0.05  0.06  0.06  0.05   3535.56 237.76  91.31  25.41  12.95  13.06     58.4         17.0
+     (slices: now(0), 1, 2-4, 5-16, 17-48, 49-95; mix angle 0 = all now, 90 = all later)
+  how much each slice turns: mean cos between neighbouring depths / between the first and last depth: now 0.82 / 0.11   later 0.69 / 0.04   full 0.76 / 0.06
+  P31a raw drift: partial rho -0.003 [-0.039, +0.035]  (plain +0.248)
+  P31b relational drift: partial rho +0.009 [-0.025, +0.045]  (plain +0.002)
+  (lap turn, descriptive: partial rho +0.017)
+  smallest now/later angle: instead, either, than, against, until, now, your, release, compared, already, training, research, teams, funding, kids, actually, protection, records, competition, members
+  largest now/later angle:  the, them, ten, eight, con, seven, nine, those, ins, one, lot, four, six, five, aspect, that, three, ones, they, essay
+  P32 mean cos at held-out depths: mixture 0.667  single 0.653  null_mixture 0.575  neighbours 0.847  now_only 0.529  later_only 0.490
+     mixture - single: +0.0139 [+0.0138, +0.0140]
+     mixture - null_mixture: +0.0920 [+0.0914, +0.0926]
+     mixture - neighbours: -0.1800 [-0.1803, -0.1797]
+  P34 steering at layer 5 (dose c=0.8): lift in nats, next token / mean of 5-16 later
+     now     +3.003 / +0.0394
+     later   +1.609 / +0.2840
+     full    +2.784 / +0.2366
+     random  +0.185 / +0.0098
+     now - later at the next token: +1.394 [+1.311, +1.479]
+     later - now 5-16 tokens later: +0.2445 [+0.2239, +0.2671]
+
+== verdicts (each needs two of three models) ==
+  P31a: 2 of 3 -> HOLDS
+  P31b: 1 of 3 -> DOES NOT HOLD
+  P32: 1 of 3 -> DOES NOT HOLD
+  P34: 3 of 3 -> HOLDS
+
+== P33: identify the exact word in another model (change shape, top-1 %) ==
+  2758 candidate words; chance 0.036%
+  real journey              25.6    7.9   21.4   16.6    7.4   20.2   mean 16.52
+  two-direction mixture     47.1   27.9   31.4   68.6   28.6   79.2   mean 47.15
+  now slice only             4.1    2.1    3.8   17.4    2.4   17.4   mean 7.86
+  later slice only          18.5    4.3   14.8    9.0    4.9   12.9   mean 10.73
+  now + later (timing)      21.3    7.3   19.1   30.6    7.3   33.6   mean 19.88
+  one depth (0.564)         91.0   95.1   88.9   93.8   96.3   95.1   mean 93.37
+  P33: mixture 47.15 vs half of real 8.26 (and > 1%) -> HOLDS
