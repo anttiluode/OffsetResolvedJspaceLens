@@ -165,6 +165,25 @@ is half or more local, the delayed one all attention (P37c). Mixed: whether thos
 by the pre-registered rule in SmolLM2 and OLMo, but on 7 and 12 pairs in models that barely know the physics). Failed:
 the "later" channel is a weak bias on probabilities, not a plan the model acts on (P35, P35b).
 
+## P39: is the relay in the heads' weights? `ovlens.py` (pre-registered Dec 8 2026, after P37c, before any run)
+
+```
+python3.13 ovlens.py          # weights only, no generation; about a minute per model
+```
+
+Reads `slices.pt`, `steer.json` and `p37.json`. For every head at or after the push layer it takes the head's
+value-output map W_O,h W_V,h, applies it to the "later" and "now" lens directions at depth 0.33 (with the layer's
+input-norm gain folded in; OLMo-2 has none before attention), and divides by the same head's gain on 256 random
+directions. 1.0x = the head passes this direction on no more than a random one.
+
+- **P39** The 8 P37 heads have higher mean selectivity for "later" than 8 layer-matched random heads (mean of 20
+  draws), 95% interval (bootstrap over the held-out half of the words) of the difference above 0. In two of three
+  models.
+- **P39b** (descriptive) The same for "now"; each P37 head's percentile within its own layer; whether the P37 heads
+  favour "later" over "now" more than random heads do.
+- If P39 fails, the relay is more likely in **where the heads look** (query-key) than in **what they pass on**. This
+  is the direct path only: it ignores what the layers between the push and the head do to the pushed vector.
+
 ## Next tests on the same lenses: `nextlens.py` (P35-P38, pre-registered Dec 8 2026, before any run)
 
 No lens is rebuilt: it reads each model's `slices.pt` and `steer.json` from last night's run. One command, about
@@ -277,6 +296,9 @@ an ETA after every context.
   broad-lens sanity check (the summed slices match a reference broad lens at cos 0.96–0.99) and a rerun that skips
   finished stages.
 - `python3.13 offsetlens.py --smoke`: the whole thing on two tiny random models.
+- `tests/test_ov.py`: the weights-only head gains equal each head's real write for a one-token input (grouped
+  value heads included), and a head built to read one direction comes out most selective for it.
+  `python3.13 ovlens.py --smoke` runs P39 on a tiny random model (no effect expected, none found).
 
 ## Known limits
 
