@@ -122,6 +122,17 @@ python3.13 nextlens.py
   pairs above 0). Only pairs the model already tells apart count (hard - soft > 0.5 nats). In two of three models.
   Swapping every head in every layer reproduces the other version exactly (tested).
 
+**Added Dec 8, while the run above was going, before any of its results were seen (Neon and Sol):**
+
+- **P35b, the pure "later" push.** The "later" direction with its "now" component projected out (`later_perp`,
+  same dose). It must appear within the first 4 tokens less often than plain "later", and appear only after them more
+  often than a random push; both 95% intervals above 0, in two of three models.
+- **P37b (descriptive).** The top 8 heads and 8 layer-matched random heads restored *from the pushed position itself
+  onward*, measuring both horizons. Restoring only after the push protects the next token by causality, so on its own
+  it says nothing about whether the heads prefer the delayed horizon; this does.
+
+These run as extra stages: after `git pull`, the same `python3.13 nextlens.py` skips P35-P38 and runs only these.
+
 Tests (`tests/test_next.py`, all pass): restoring every head after the push removes the delayed effect exactly and
 leaves the pushed position untouched; swapping every head reproduces the other scene exactly; gradient attribution
 matches real single-head restoring (correlation 1.000 on a tiny model); a zero push leaves generation unchanged and

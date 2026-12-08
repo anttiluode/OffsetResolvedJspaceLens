@@ -53,7 +53,14 @@ PREDICTIONS = """Written before any real run (Dec 8 2026):
   P38  Swapping those 8 heads' outputs after the material word between the foam and stone versions of a
        scene moves its score at least 20% of the way to the other version, and more than 8 layer-matched
        random heads, 95% interval (bootstrap over scene pairs) above 0. Only pairs the model already tells apart
-       (hard - soft > 0.5 nats) count. In two of three models."""
+       (hard - soft > 0.5 nats) count. In two of three models.
+Added Dec 8 2026 after Neon and Sol, while the run above was going, before any of it was seen:
+  P35b The "later" direction with its "now" component projected out (later_perp, same dose) appears within the
+       first 4 tokens less often than plain "later", AND appears only after them more often than a random push.
+       Both 95% intervals above 0. In two of three models.
+  P37b (descriptive) The top 8 heads and 8 layer-matched random heads restored from the pushed position itself
+       onward: how much of the next-token lift and of the delayed lift each removes. Do the relay heads
+       prefer the delayed horizon?"""
 
 
 # ---------------------------------------------------------------------------------------------- shared
@@ -284,6 +291,79 @@ def p37(model, ctx, layer, delta, Vl, Vn, tids_t, sel, ev, a, dev, say):
     return res, top
 
 
+# ---------------------------------------------------------------------------------------------- P35b, P37b
+def p35b(model, tok, ctx, layer, delta, words, tids, V, a, dev, say):
+    """later vs later_perp (now component removed) vs random, free generation, per-word rates kept."""
+    n = len(tids)
+    nw = V["now"]
+    lp = V["later"] - (V["later"] * nw).sum(1, keepdim=True) * nw
+    rng = np.random.default_rng(3)
+    R = rng.standard_normal(V["later"].shape).astype(np.float32)
+    dirs = {"later": V["later"], "later_perp": torch.as_tensor(unit(lp.numpy())), "random": torch.as_tensor(unit(R))}
+    early = {c: np.zeros(n) for c in dirs}
+    late = {c: np.zeros(n) for c in dirs}
+    for ci, (ids, p) in enumerate(ctx):
+        X1 = torch.tensor([ids[:p + 1]], device=dev)
+        for c, D in dirs.items():
+            for j0 in range(0, n, a.batch):
+                j = slice(j0, min(n, j0 + a.batch))
+                with H.push(model, layer, p, delta * D[j].to(dev)):
+                    G = H.greedy(model, X1.expand(j.stop - j.start, -1), GEN).tolist()
+                for r, i in enumerate(range(j.start, j.stop)):
+                    h = first_hit(tok, G[r], words[i], tids[i])
+                    early[c][i] += 0 < h <= EARLY
+                    late[c][i] += h > EARLY
+        say(f"    P35b context {ci + 1}/{len(ctx)}")
+    rng = np.random.default_rng(0)
+    r = {"rates": {c: {"early": float(early[c].mean() / len(ctx)), "late_only": float(late[c].mean() / len(ctx))}
+                   for c in dirs},
+         "cos_later_now_mean": float((V["later"] * nw).sum(1).mean())}
+    for name, d in (("later_minus_perp_early", (early["later"] - early["later_perp"]) / len(ctx)),
+                    ("perp_minus_random_late", (late["later_perp"] - late["random"]) / len(ctx))):
+        m, ci = mean_ci(d, rng)
+        r[name] = [m, float(ci[0]), float(ci[1])]
+    r["holds"] = r["later_minus_perp_early"][1] > 0 and r["perp_minus_random_late"][1] > 0
+    return r
+
+
+@torch.no_grad()
+def p37b(model, ctx, layer, delta, Vl, tids_t, ev, top, a, dev, say):
+    """Restore top-8 and layer-matched random-8 heads from the pushed position p itself onward."""
+    L = len(H.o_projs(model))
+    Hn = H.n_heads(model)
+    layers = list(range(layer, L))
+
+    def run(hset, start_off):
+        out = np.zeros((len(ev), 2))
+        for ids, p in ctx:
+            X1 = torch.tensor([ids[:p + 17]], device=dev)
+            with H.capture(model, layers) as clean:
+                model(input_ids=X1, use_cache=False)
+            for j0 in range(0, len(ev), a.batch):
+                j = ev[j0:j0 + a.batch]
+                X = X1.expand(len(j), -1)
+                b0 = H.logp_profile(model, X, p, tids_t[j], 16)
+                with H.push(model, layer, p, delta * Vl[j].to(dev)), H.patch(model, hset, clean, p + start_off):
+                    b1 = H.logp_profile(model, X, p, tids_t[j], 16)
+                d = (b1 - b0).cpu().numpy()
+                out[j0:j0 + len(j), 0] += d[:, 0]
+                out[j0:j0 + len(j), 1] += d[:, 5:17].mean(1)
+        return out / len(ctx)
+
+    full = run([], 0)
+    t = run(top, 0)
+    rs = [run(matched_random(top, Hn, 100 + i), 0) for i in range(N_RANDOM)]
+    rm = np.mean(rs, 0)
+    rem = lambda x, k: float(1 - x[:, k].mean() / full[:, k].mean())  # noqa: E731
+    r = {"lift": [float(full[:, 0].mean()), float(full[:, 1].mean())],
+         "top8_removed_next": rem(t, 0), "top8_removed_delayed": rem(t, 1),
+         "random8_removed_next": rem(rm, 0), "random8_removed_delayed": rem(rm, 1)}
+    say(f"    P37b from the pushed position on: top 8 remove {r['top8_removed_next']:.0%} of the next-token lift and "
+        f"{r['top8_removed_delayed']:.0%} of the delayed lift; random 8: {r['random8_removed_next']:.0%} / "
+        f"{r['random8_removed_delayed']:.0%}")
+    return r
+
+
 # ---------------------------------------------------------------------------------------------- P38
 @torch.no_grad()
 def p38(model, pairs, layer, top, a, dev, say):
@@ -414,6 +494,8 @@ def run_model(mid, tag, a, say, smoke=None):
         pairs, skipped = SC.build(tok)
         say(f"[{tag}] {len(pairs)} aligned scene pairs ({skipped} skipped: material words tokenise differently)")
     res["p38"] = stage("p38", lambda: p38(model, pairs, layer, top, a, dev, say))
+    res["p35b"] = stage("p35b", lambda: p35b(model, tok, ctx, layer, delta, words, ids, D3, a, dev, say))
+    res["p37b"] = stage("p37b", lambda: p37b(model, ctx, layer, delta, D3["later"], tids_t, ev, top, a, dev, say))
     say(f"[{tag}] done in {(time.time() - t0) / 60:.0f} min")
     del model
     if torch.cuda.is_available():
@@ -436,6 +518,20 @@ def smoke_pairs():
 
 def report(tag, r, say):
     say(f"\n== {tag} ==")
+    if "p35b" in r:
+        b = r["p35b"]
+        say(f"  P35b later_perp (now component removed; mean cos(later, now) {b['cos_later_now_mean']:+.2f}): "
+            "first 4 tokens / only after")
+        for c, v in b["rates"].items():
+            say(f"     {c:10s} {v['early']:.3f} / {v['late_only']:.3f}")
+        for k in ("later_minus_perp_early", "perp_minus_random_late"):
+            m, lo, hi = b[k]
+            say(f"     {k}: {m:+.4f} [{lo:+.4f}, {hi:+.4f}]")
+    if "p37b" in r:
+        b = r["p37b"]
+        say(f"  P37b restoring from the pushed position on (next token / delayed): top 8 removes "
+            f"{b['top8_removed_next']:.0%} / {b['top8_removed_delayed']:.0%}, random 8 removes "
+            f"{b['random8_removed_next']:.0%} / {b['random8_removed_delayed']:.0%}")
     p = r["p35"]
     say("  P35 free generation: word appears in the first 4 tokens / only after them (fraction of contexts)")
     for c, v in p["rates"].items():
@@ -513,7 +609,7 @@ def main():
             say(f"[{tag}] FAILED: {e!r}\n{traceback.format_exc()}")
             continue
         report(tag, r, say)
-        for k in ("p35", "p36", "p37", "p38"):
+        for k in ("p35", "p36", "p37", "p38", "p35b"):
             tally.setdefault(k.upper(), []).append(bool(r[k].get("holds")))
         open(os.path.join(a.runs, "nextlens_results.txt"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
     say("\n== verdicts (each needs two of three models) ==")
