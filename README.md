@@ -128,19 +128,42 @@ Full report: `runs/nextlens_results.txt`. Qwen / SmolLM2 / OLMo.
   nats, a 1.2-1.7x probability nudge) is far too small to change what greedy decoding writes. **"Plant a topic for later"
   with one push at one position does not work in these models.** Whether the same route carries information the model
   uses without ever saying the word is a different question (P38's).
-- **P37b: the delayed effect depends far more on these heads than the immediate one does.** Restored from the pushed
+- **P37b (read with P37c below): the delayed effect depends more on these heads in two models, not in Qwen.** Restored from the pushed
   position itself onward, the top 8 heads remove 19% / 14% / 23% of the next-token lift and 61% / 70% / 69% of the delayed
   lift; 8 layer-matched random heads remove 0-3% of either. Careful with "3-5x": that is a ratio of fractions. In nats
   the top 8 remove 0.41 / 0.34 / 0.38 now and 0.26 / 0.38 / 0.20 later, because the delayed lift starts much smaller. And
   the denominators differ in kind (Neon): the delayed lift can only cross positions through attention, while the
   next-token lift also has a direct road through the residual stream and the MLPs at the pushed position. P37c
-  (added after this run, not yet run) restores every head from the pushed position on, to measure how much of the
-  next-token lift goes through attention at all.
+  measures that road.
 
-**Where the two runs leave it.** Holding: the lens splits into "now" and "later" channels that act differently (P34);
-a push's reach shrinks with depth (P36); a few attention heads relay a push to later tokens (P37), and they favour the
-delayed horizon (P37b). Thin: those heads may also carry a story detail into its consequence (P38). Failed: the "later"
-channel is a weak bias on probabilities, not a plan the model acts on (P35, P35b).
+**P37c (Dec 8, third run; descriptive, added after P37b was seen):** the "later" push at depth 0.33, every head from
+the push layer on restored from the pushed position onward.
+
+| | Qwen3 | SmolLM2 | OLMo-2 |
+|---|---|---|---|
+| next-token lift (nats) | 2.21 | 2.43 | 1.61 |
+| share of it that goes through attention | 30% | 49% | 49% |
+| top 8 heads remove, of that attention part | **62%** | **28%** | **48%** |
+| top 8 heads remove, of the delayed lift (P37b) | **61%** | **70%** | **69%** |
+| top 8 remove, nats now / later | 0.41 / 0.26 | 0.34 / 0.38 | 0.38 / 0.20 |
+
+- **Half or more of the immediate effect never uses attention.** 51-70% of the next-token lift survives restoring every
+  head: it stays in the pushed position's own residual stream and MLPs. The delayed lift has no such road (restoring all
+  heads removes 100%). So "now" is partly a local effect and "later" is entirely a read by other positions' heads.
+- **On equal footing, the preference for the delayed horizon holds in two models and vanishes in Qwen.** Counting only
+  the attention-borne part, the top 8 carry 62% now vs 61% later in Qwen (no preference), 28% vs 70% in SmolLM2 (strong),
+  48% vs 69% in OLMo (moderate). The P37b headline "they favour the delayed horizon" was mostly the denominator in Qwen.
+- **The heads are best read as "read the pushed content" heads,** used both by later positions and by the pushed
+  position itself (a head at position p attends to p too). In SmolLM2 they are more specialised for the far horizon.
+- Not exact: nats from separate restorations do not add up strictly, and "through attention" here means "removed by
+  restoring all heads", which includes heads at the pushed position reading itself.
+
+**Where the three runs leave it.** Holding: the lens splits into "now" and "later" channels that act differently (P34);
+a push's reach shrinks with depth (P36); a few attention heads relay a push to later tokens (P37). The immediate effect
+is half or more local, the delayed one all attention (P37c). Mixed: whether those heads prefer the delayed horizon
+(yes in SmolLM2 and OLMo, no in Qwen). Thin: those heads may also carry a story detail into its consequence (P38: holds
+by the pre-registered rule in SmolLM2 and OLMo, but on 7 and 12 pairs in models that barely know the physics). Failed:
+the "later" channel is a weak bias on probabilities, not a plan the model acts on (P35, P35b).
 
 ## Next tests on the same lenses: `nextlens.py` (P35-P38, pre-registered Dec 8 2026, before any run)
 
