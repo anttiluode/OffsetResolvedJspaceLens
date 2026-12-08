@@ -38,6 +38,7 @@ HORIZON = 40
 KS = [1, 2, 4, 8, 16, 32]
 K_MAIN = 8
 N_RANDOM = 10
+P35B_DOSES = [0.8, 1.6, 3.2, 6.4]
 
 PREDICTIONS = """Written before any real run (Dec 8 2026):
   P35  Free generation (40 greedy tokens, one push at the last prompt token, depth 0.33, P34's dose). The
@@ -55,9 +56,12 @@ PREDICTIONS = """Written before any real run (Dec 8 2026):
        random heads, 95% interval (bootstrap over scene pairs) above 0. Only pairs the model already tells apart
        (hard - soft > 0.5 nats) count. In two of three models.
 Added Dec 8 2026 after Neon and Sol, while the run above was going, before any of it was seen:
-  P35b The "later" direction with its "now" component projected out (later_perp, same dose) appears within the
-       first 4 tokens less often than plain "later", AND appears only after them more often than a random push.
-       Both 95% intervals above 0. In two of three models.
+  P35b (redesigned after P35 hit a floor: at P34's dose even the "now" push almost never put the word in greedy
+       text; written before P35b ran). Dose = the smallest of 0.8, 1.6, 3.2, 6.4 x |h| at which the "now" push puts
+       the word in the first 4 tokens in at least half of 20 calibration words x 4 contexts. At that dose, the
+       "later" direction with its "now" component projected out (later_perp) appears in the first 4 tokens less
+       often than both the "now" and the plain "later" push, AND appears only after them more often than a random
+       push. All three 95% intervals above 0. In two of three models.
   P37b (descriptive) The top 8 heads and 8 layer-matched random heads restored from the pushed position itself
        onward: how much of the next-token lift and of the delayed lift each removes. Do the relay heads
        prefer the delayed horizon?"""
@@ -292,37 +296,58 @@ def p37(model, ctx, layer, delta, Vl, Vn, tids_t, sel, ev, a, dev, say):
 
 
 # ---------------------------------------------------------------------------------------------- P35b, P37b
-def p35b(model, tok, ctx, layer, delta, words, tids, V, a, dev, say):
-    """later vs later_perp (now component removed) vs random, free generation, per-word rates kept."""
+def p35b(model, tok, ctx, layer, hn, words, tids, V, a, dev, say):
+    """P35 at a dose strong enough to show in greedy text: the smallest c (x |h|) at which the NOW push puts the
+    word in the first 4 tokens in at least half the (calibration word, context) cases. Then now, later,
+    later_perp (now component removed) and random at that dose, plus no push. Per-word rates kept."""
     n = len(tids)
     nw = V["now"]
     lp = V["later"] - (V["later"] * nw).sum(1, keepdim=True) * nw
     rng = np.random.default_rng(3)
     R = rng.standard_normal(V["later"].shape).astype(np.float32)
-    dirs = {"later": V["later"], "later_perp": torch.as_tensor(unit(lp.numpy())), "random": torch.as_tensor(unit(R))}
-    early = {c: np.zeros(n) for c in dirs}
-    late = {c: np.zeros(n) for c in dirs}
-    for ci, (ids, p) in enumerate(ctx):
-        X1 = torch.tensor([ids[:p + 1]], device=dev)
-        for c, D in dirs.items():
-            for j0 in range(0, n, a.batch):
-                j = slice(j0, min(n, j0 + a.batch))
+    dirs = {"now": nw, "later": V["later"], "later_perp": torch.as_tensor(unit(lp.numpy())),
+            "random": torch.as_tensor(unit(R))}
+
+    def rates(D, idx, cs, delta):
+        e = np.zeros(len(idx))
+        l_ = np.zeros(len(idx))
+        for ids, p in cs:
+            X1 = torch.tensor([ids[:p + 1]], device=dev)
+            for j0 in range(0, len(idx), a.batch):
+                j = idx[j0:j0 + a.batch]
                 with H.push(model, layer, p, delta * D[j].to(dev)):
-                    G = H.greedy(model, X1.expand(j.stop - j.start, -1), GEN).tolist()
-                for r, i in enumerate(range(j.start, j.stop)):
+                    G = H.greedy(model, X1.expand(len(j), -1), GEN).tolist()
+                for r, i in enumerate(j):
                     h = first_hit(tok, G[r], words[i], tids[i])
-                    early[c][i] += 0 < h <= EARLY
-                    late[c][i] += h > EARLY
-        say(f"    P35b context {ci + 1}/{len(ctx)}")
+                    e[j0 + r] += 0 < h <= EARLY
+                    l_[j0 + r] += h > EARLY
+        return e / len(cs), l_ / len(cs)
+
+    nc = min(20, max(2, n // 5))
+    calib, test = list(range(nc)), list(range(nc, n))
+    c_used = None
+    for c in P35B_DOSES:
+        e, _ = rates(dirs["now"], calib, ctx[:4], c * hn)
+        say(f"    P35b calibration c={c}: now push says the word in the first 4 tokens in {e.mean():.0%}")
+        c_used = c
+        if e.mean() >= 0.5:
+            break
+    delta = c_used * hn
+    early, late = {}, {}
+    for name, D in dirs.items():
+        early[name], late[name] = rates(D, test, ctx, delta)
+        say(f"    P35b {name:10s} first 4 tokens {early[name].mean():.3f}   only after {late[name].mean():.3f}")
+    early["none"], late["none"] = rates(torch.zeros_like(nw), test, ctx, 0.0)
     rng = np.random.default_rng(0)
-    r = {"rates": {c: {"early": float(early[c].mean() / len(ctx)), "late_only": float(late[c].mean() / len(ctx))}
-                   for c in dirs},
+    r = {"c": c_used, "rates": {k: {"early": float(early[k].mean()), "late_only": float(late[k].mean())} for k in early},
          "cos_later_now_mean": float((V["later"] * nw).sum(1).mean())}
-    for name, d in (("later_minus_perp_early", (early["later"] - early["later_perp"]) / len(ctx)),
-                    ("perp_minus_random_late", (late["later_perp"] - late["random"]) / len(ctx))):
+    for name, d in (("now_minus_perp_early", early["now"] - early["later_perp"]),
+                    ("later_minus_perp_early", early["later"] - early["later_perp"]),
+                    ("perp_minus_random_late", late["later_perp"] - late["random"]),
+                    ("perp_minus_none_late", late["later_perp"] - late["none"])):
         m, ci = mean_ci(d, rng)
         r[name] = [m, float(ci[0]), float(ci[1])]
-    r["holds"] = r["later_minus_perp_early"][1] > 0 and r["perp_minus_random_late"][1] > 0
+    r["holds"] = all(r[k][1] > 0 for k in ("now_minus_perp_early", "later_minus_perp_early", "perp_minus_random_late"))
     return r
 
 
@@ -494,7 +519,7 @@ def run_model(mid, tag, a, say, smoke=None):
         pairs, skipped = SC.build(tok)
         say(f"[{tag}] {len(pairs)} aligned scene pairs ({skipped} skipped: material words tokenise differently)")
     res["p38"] = stage("p38", lambda: p38(model, pairs, layer, top, a, dev, say))
-    res["p35b"] = stage("p35b", lambda: p35b(model, tok, ctx, layer, delta, words, ids, D3, a, dev, say))
+    res["p35b"] = stage("p35b", lambda: p35b(model, tok, ctx, layer, delta / c, words, ids, D3, a, dev, say))
     res["p37b"] = stage("p37b", lambda: p37b(model, ctx, layer, delta, D3["later"], tids_t, ev, top, a, dev, say))
     say(f"[{tag}] done in {(time.time() - t0) / 60:.0f} min")
     del model
@@ -520,11 +545,10 @@ def report(tag, r, say):
     say(f"\n== {tag} ==")
     if "p35b" in r:
         b = r["p35b"]
-        say(f"  P35b later_perp (now component removed; mean cos(later, now) {b['cos_later_now_mean']:+.2f}): "
-            "first 4 tokens / only after")
+        say(f"  P35b at dose c={b['c']} (mean cos(later, now) {b['cos_later_now_mean']:+.2f}): word in first 4 tokens / only after")
         for c, v in b["rates"].items():
             say(f"     {c:10s} {v['early']:.3f} / {v['late_only']:.3f}")
-        for k in ("later_minus_perp_early", "perp_minus_random_late"):
+        for k in ("now_minus_perp_early", "later_minus_perp_early", "perp_minus_random_late", "perp_minus_none_late"):
             m, lo, hi = b[k]
             say(f"     {k}: {m:+.4f} [{lo:+.4f}, {hi:+.4f}]")
     if "p37b" in r:

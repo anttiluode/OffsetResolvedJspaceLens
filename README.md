@@ -91,6 +91,31 @@ not explained by that schedule; both channels rotate on their own. Whether indiv
 across depth is still open, and the fingerprint result alone can't settle it. The test that can is the context-labelled
 one: the same word in two matched scenes.
 
+## Results of nextlens.py (Dec 8 2026)
+
+Full report: `runs/nextlens_results.txt`. Qwen / SmolLM2 / OLMo.
+
+- **P35 fails (0 of 3), and it was the wrong test.** At P34's dose no push, not even "now", put the word into greedy
+  text (all rates 0.000-0.003). A +3 to +5 nat lift on a word that starts around -15 nats does not make it the top
+  token. That is a floor, not evidence about "later". P35b repeats it at a calibrated dose.
+- **P36 holds (3 of 3), with a sharper reading.** Spearman(depth, centre) -0.96 / -0.71 / -0.85. The lift is positive
+  and largest at the next token at *every* depth, so it is not theta-style "landing further ahead". What depth sets is
+  the **reach**: a push early in the network gives a flat profile (Qwen, depth 0.10: offsets 29-40 keep 67% of the 1-4
+  lift), a push late in the network decays steeply (depth 0.95: 15%). The funnel from the lens, now as behaviour.
+- **P37 holds (3 of 3), strongly. The relay is a few heads.** Restoring the top 8 heads (picked on other words) removes
+  58% / 70% / 68% of the delayed lift; 8 random heads from the same layers remove -0.3% / 0.3% / 3.2%. One head alone
+  removes 18% / 26% / 23%. The heads sit at 0.4-0.85 depth: Qwen L18H12, L17H6, L15H8, L10H6, L24H2, L14H4, L16H5,
+  L19H6; SmolLM2 L13H19, L16H1, L8H13, ...; OLMo L11H6, L10H1, L13H11, .... They are not specific to "later": they
+  also carry 59% / 35% / 66% of the "now" push's small delayed lift. This matches Gurnee et al.'s J-space broadcast
+  heads, found here in three small open models by a different route (the offset lens).
+- **P38 "holds" (2 of 3), but on thin ground.** These models barely know that foam doesn't break windows: mean
+  hard-soft score 0.53 / 0.02 / 0.08 nats, and only 24 / 7 / 12 of 48 pairs clear the 0.5-nat bar. Swapping the 8 relay
+  heads (found on a different task) moves the score 13.6% / 47.5% / 29.9% of the way to the other version, against
+  1.5% / 11.2% / 9.8% for random heads. The interval is above 0 for SmolLM2 (7 pairs) and OLMo (12 pairs), not for Qwen,
+  the model that knows the most (24 pairs, [-0.10, +0.32]). Swapping every head from the push layer on carries 81% /
+  81% / 98% of the difference, so the material mostly crosses to the window in the upper two thirds. Suggestive that
+  the same few heads relay a story detail into its consequence; it needs a model that knows the physics, and more pairs.
+
 ## Next tests on the same lenses: `nextlens.py` (P35-P38, pre-registered Dec 8 2026, before any run)
 
 No lens is rebuilt: it reads each model's `slices.pt` and `steer.json` from last night's run. One command, about
@@ -124,9 +149,12 @@ python3.13 nextlens.py
 
 **Added Dec 8, while the run above was going, before any of its results were seen (Neon and Sol):**
 
-- **P35b, the pure "later" push.** The "later" direction with its "now" component projected out (`later_perp`,
-  same dose). It must appear within the first 4 tokens less often than plain "later", and appear only after them more
-  often than a random push; both 95% intervals above 0, in two of three models.
+- **P35b, the pure "later" push (redesigned after P35 hit a floor, before P35b ran).** At P34's dose even the "now"
+  push almost never put the word into greedy text, so P35 could not tell anything apart. P35b first picks the dose:
+  the smallest of 0.8, 1.6, 3.2 and 6.4 x |h| at which the "now" push puts the word in the first 4 tokens in at least
+  half of 20 calibration words x 4 contexts. At that dose, the "later" direction with its "now" component projected
+  out (`later_perp`) must appear in the first 4 tokens less often than both the "now" and the plain "later" push, and
+  appear only after them more often than a random push. All three 95% intervals above 0, in two of three models.
 - **P37b (descriptive).** The top 8 heads and 8 layer-matched random heads restored *from the pushed position itself
   onward*, measuring both horizons. Restoring only after the push protects the next token by causality, so on its own
   it says nothing about whether the heads prefer the delayed horizon; this does.
