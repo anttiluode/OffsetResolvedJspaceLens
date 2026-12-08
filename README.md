@@ -91,6 +91,42 @@ not explained by that schedule; both channels rotate on their own. Whether indiv
 across depth is still open, and the fingerprint result alone can't settle it. The test that can is the context-labelled
 one: the same word in two matched scenes.
 
+## Next tests on the same lenses: `nextlens.py` (P35-P38, pre-registered Dec 8 2026, before any run)
+
+No lens is rebuilt: it reads each model's `slices.pt` and `steer.json` from last night's run. One command, about
+1.5-2 hours for all three models (untimed); finished tests are skipped on a rerun.
+
+```
+python3.13 tests\test_next.py
+python3.13 nextlens.py
+```
+
+- **P35, free generation (is "later" really "later"?).** One push at the last prompt token (depth 0.33, P34's dose),
+  then 40 greedy tokens. The "later" push must make the word appear *only after the first 4 tokens* more often than a
+  random push and than no push, and make it appear *within the first 4* less often than the "now" push. All three
+  95% intervals (over words) above 0, in two of three models.
+- **P36, depth as time horizon (the theta-sequence analogy).** The "later" direction pushed at each of the 12 depths,
+  each at the same fraction of that layer's |h|. The centre of the lift over offsets 1-40 must move closer as the push
+  gets deeper: Spearman(depth, centre) <= -0.6 and the slope's 95% interval below 0, in two of three models.
+- **P37, the relay heads (Sol).** Which attention heads carry the "later" push from its position to later tokens?
+  Heads are ranked on 100 words by gradient attribution, then tested on the other 100 by really restoring their
+  no-push outputs at the positions after the push. Restoring the top 8 must remove at least 30% of the delayed lift
+  (outputs 5-16 after the push), and more than 8 random heads from the same layers (95% interval above 0), in two of
+  three models. Restoring every head after the pushed layer removes 100% by construction (MLPs act per position);
+  that's checked in the tests and reported as the ceiling.
+- **P38, matched scenes (the loom question).** 48 stories in pairs that differ only in the material of a thrown object
+  (foam / stone, paper / steel, sponge / brick, ...). The material appears early; about 60 tokens later the story
+  reaches "... and the window", scored as log p(" shattered into pieces.") - log p(" was not even scratched."). The P37
+  heads' outputs are swapped between the two versions at every position after the material word. The swap must move
+  the score at least 20% of the way to the other version, more than 8 layer-matched random heads (95% interval over
+  pairs above 0). Only pairs the model already tells apart count (hard - soft > 0.5 nats). In two of three models.
+  Swapping every head in every layer reproduces the other version exactly (tested).
+
+Tests (`tests/test_next.py`, all pass): restoring every head after the push removes the delayed effect exactly and
+leaves the pushed position untouched; swapping every head reproduces the other scene exactly; gradient attribution
+matches real single-head restoring (correlation 1.000 on a tiny model); a zero push leaves generation unchanged and
+the push touches only the prompt pass; word matching works by token id or whole word.
+
 ## Predictions (written before any real run, Dec 7 2026)
 
 - **P31a:** a word's now/later angle (mean over the 12 depths, from half A) predicts how far its lens vector moves
