@@ -1,4 +1,4 @@
-Next tests on the offset lens. 2026-12-08 05:43
+Next tests on the offset lens. 2026-12-08 09:25
 Written before any real run (Dec 8 2026):
   P35  Free generation (40 greedy tokens, one push at the last prompt token, depth 0.33, P34's dose). The
        "later" push makes the word appear ONLY after the first 4 tokens more often than (i) a random push and
@@ -14,66 +14,49 @@ Written before any real run (Dec 8 2026):
        scene moves its score at least 20% of the way to the other version, and more than 8 layer-matched
        random heads, 95% interval (bootstrap over scene pairs) above 0. Only pairs the model already tells apart
        (hard - soft > 0.5 nats) count. In two of three models.
+Added Dec 8 2026 after Neon and Sol, while the run above was going, before any of it was seen:
+  P35b (redesigned after P35 hit a floor: at P34's dose even the "now" push almost never put the word in greedy
+       text; written before P35b ran). Dose = the smallest of 0.8, 1.6, 3.2, 6.4 x |h| at which the "now" push puts
+       the word in the first 4 tokens in at least half of 20 calibration words x 4 contexts. At that dose, the
+       "later" direction with its "now" component projected out (later_perp) appears in the first 4 tokens less
+       often than both the "now" and the plain "later" push, AND appears only after them more often than a random
+       push. All three 95% intervals above 0. In two of three models.
+  P37b (descriptive) The top 8 heads and 8 layer-matched random heads restored from the pushed position itself
+       onward: how much of the next-token lift and of the delayed lift each removes. Do the relay heads
+       prefer the delayed horizon?
 
 [Qwen3-1.7B] loading Qwen/Qwen3-1.7B
 [Qwen3-1.7B] 200 words (P34's test words), 24 held-out contexts, push layer 9, dose c=0.8
-[Qwen3-1.7B] p35 ...
-    P35 context 1/24
-    P35 context 2/24
-    P35 context 3/24
-    P35 context 4/24
-    P35 context 5/24
-    P35 context 6/24
-    P35 context 7/24
-    P35 context 8/24
-    P35 context 9/24
-    P35 context 10/24
-    P35 context 11/24
-    P35 context 12/24
-    P35 context 13/24
-    P35 context 14/24
-    P35 context 15/24
-    P35 context 16/24
-    P35 context 17/24
-    P35 context 18/24
-    P35 context 19/24
-    P35 context 20/24
-    P35 context 21/24
-    P35 context 22/24
-    P35 context 23/24
-    P35 context 24/24
-[Qwen3-1.7B] p36 ...
-    P36 depth 1/12 (layer 3) done
-    P36 depth 2/12 (layer 5) done
-    P36 depth 3/12 (layer 7) done
-    P36 depth 4/12 (layer 9) done
-    P36 depth 5/12 (layer 11) done
-    P36 depth 6/12 (layer 13) done
-    P36 depth 7/12 (layer 15) done
-    P36 depth 8/12 (layer 17) done
-    P36 depth 9/12 (layer 19) done
-    P36 depth 10/12 (layer 21) done
-    P36 depth 11/12 (layer 24) done
-    P36 depth 12/12 (layer 26) done
-[Qwen3-1.7B] p37 ...
-    P37 top heads by attribution (layer, head: estimated change of the delayed lift): L18H12 -0.069, L17H6 -0.050, L15H8 -0.039, L10H6 -0.032, L24H2 -0.032, L14H4 -0.028, L16H5 -0.024, L19H6 -0.019
-    P37 restoring top  1 heads removes 17.5% of the delayed lift (next token +2.214 vs +2.214)
-    P37 restoring top  2 heads removes 27.9% of the delayed lift (next token +2.214 vs +2.214)
-    P37 restoring top  4 heads removes 41.7% of the delayed lift (next token +2.214 vs +2.214)
-    P37 restoring top  8 heads removes 57.9% of the delayed lift (next token +2.214 vs +2.214)
-    P37 restoring top 16 heads removes 74.5% of the delayed lift (next token +2.214 vs +2.214)
-    P37 restoring top 32 heads removes 89.0% of the delayed lift (next token +2.214 vs +2.214)
+[Qwen3-1.7B] p35 already done
+[Qwen3-1.7B] p36 already done
+[Qwen3-1.7B] p37 already done
 [Qwen3-1.7B] 48 aligned scene pairs (0 skipped: material words tokenise differently)
-[Qwen3-1.7B] p38 ...
-    P38 pair 8/48
-    P38 pair 16/48
-    P38 pair 24/48
-    P38 pair 32/48
-    P38 pair 40/48
-    P38 pair 48/48
-[Qwen3-1.7B] done in 84 min
+[Qwen3-1.7B] p38 already done
+[Qwen3-1.7B] p35b ...
+    P35b calibration c=0.8: now push says the word in the first 4 tokens in 0%
+    P35b calibration c=1.6: now push says the word in the first 4 tokens in 0%
+    P35b calibration c=3.2: now push says the word in the first 4 tokens in 0%
+    P35b calibration c=6.4: now push says the word in the first 4 tokens in 0%
+    P35b now        first 4 tokens 0.001   only after 0.002
+    P35b later      first 4 tokens 0.000   only after 0.003
+    P35b later_perp first 4 tokens 0.000   only after 0.003
+    P35b random     first 4 tokens 0.000   only after 0.002
+[Qwen3-1.7B] p37b ...
+    P37b from the pushed position on: top 8 remove 19% of the next-token lift and 61% of the delayed lift; random 8: 1% / -0%
+[Qwen3-1.7B] done in 77 min
 
 == Qwen3-1.7B ==
+  P35b at dose c=6.4 (mean cos(later, now) +0.24): word in first 4 tokens / only after
+     now        0.001 / 0.002
+     later      0.000 / 0.003
+     later_perp 0.000 / 0.003
+     random     0.000 / 0.002
+     none       0.000 / 0.003
+     now_minus_perp_early: +0.0009 [+0.0002, +0.0019]
+     later_minus_perp_early: +0.0000 [+0.0000, +0.0000]
+     perp_minus_random_late: +0.0014 [-0.0007, +0.0037]
+     perp_minus_none_late: +0.0009 [-0.0016, +0.0037]
+  P37b restoring from the pushed position on (next token / delayed): top 8 removes 19% / 61%, random 8 removes 1% / -0%
   P35 free generation: word appears in the first 4 tokens / only after them (fraction of contexts)
      none    0.000 / 0.003
      now     0.000 / 0.001
@@ -96,63 +79,36 @@ Written before any real run (Dec 8 2026):
 
 [SmolLM2-1.7B] loading HuggingFaceTB/SmolLM2-1.7B
 [SmolLM2-1.7B] 200 words (P34's test words), 24 held-out contexts, push layer 8, dose c=0.8
-[SmolLM2-1.7B] p35 ...
-    P35 context 1/24
-    P35 context 2/24
-    P35 context 3/24
-    P35 context 4/24
-    P35 context 5/24
-    P35 context 6/24
-    P35 context 7/24
-    P35 context 8/24
-    P35 context 9/24
-    P35 context 10/24
-    P35 context 11/24
-    P35 context 12/24
-    P35 context 13/24
-    P35 context 14/24
-    P35 context 15/24
-    P35 context 16/24
-    P35 context 17/24
-    P35 context 18/24
-    P35 context 19/24
-    P35 context 20/24
-    P35 context 21/24
-    P35 context 22/24
-    P35 context 23/24
-    P35 context 24/24
-[SmolLM2-1.7B] p36 ...
-    P36 depth 1/12 (layer 2) done
-    P36 depth 2/12 (layer 4) done
-    P36 depth 3/12 (layer 6) done
-    P36 depth 4/12 (layer 8) done
-    P36 depth 5/12 (layer 9) done
-    P36 depth 6/12 (layer 11) done
-    P36 depth 7/12 (layer 13) done
-    P36 depth 8/12 (layer 15) done
-    P36 depth 9/12 (layer 17) done
-    P36 depth 10/12 (layer 18) done
-    P36 depth 11/12 (layer 20) done
-    P36 depth 12/12 (layer 22) done
-[SmolLM2-1.7B] p37 ...
-    P37 top heads by attribution (layer, head: estimated change of the delayed lift): L13H19 -0.155, L16H1 -0.142, L8H13 -0.070, L17H11 -0.051, L18H15 -0.043, L15H24 -0.043, L14H10 -0.041, L20H23 -0.038
-    P37 restoring top  1 heads removes 25.8% of the delayed lift (next token +2.434 vs +2.434)
-    P37 restoring top  2 heads removes 43.7% of the delayed lift (next token +2.434 vs +2.434)
-    P37 restoring top  4 heads removes 57.2% of the delayed lift (next token +2.434 vs +2.434)
-    P37 restoring top  8 heads removes 70.0% of the delayed lift (next token +2.434 vs +2.434)
-    P37 restoring top 16 heads removes 81.6% of the delayed lift (next token +2.434 vs +2.434)
-    P37 restoring top 32 heads removes 87.1% of the delayed lift (next token +2.434 vs +2.434)
+[SmolLM2-1.7B] p35 already done
+[SmolLM2-1.7B] p36 already done
+[SmolLM2-1.7B] p37 already done
 [SmolLM2-1.7B] 48 aligned scene pairs (0 skipped: material words tokenise differently)
-[SmolLM2-1.7B] p38 ...
-    P38 pair 8/48
-    P38 pair 16/48
-    P38 pair 24/48
-    P38 pair 32/48
-    P38 pair 40/48
-    P38 pair 48/48
-[SmolLM2-1.7B] done in 62 min
+[SmolLM2-1.7B] p38 already done
+[SmolLM2-1.7B] p35b ...
+    P35b calibration c=0.8: now push says the word in the first 4 tokens in 0%
+    P35b calibration c=1.6: now push says the word in the first 4 tokens in 0%
+    P35b calibration c=3.2: now push says the word in the first 4 tokens in 5%
+    P35b calibration c=6.4: now push says the word in the first 4 tokens in 19%
+    P35b now        first 4 tokens 0.173   only after 0.001
+    P35b later      first 4 tokens 0.017   only after 0.004
+    P35b later_perp first 4 tokens 0.009   only after 0.003
+    P35b random     first 4 tokens 0.000   only after 0.003
+[SmolLM2-1.7B] p37b ...
+    P37b from the pushed position on: top 8 remove 14% of the next-token lift and 70% of the delayed lift; random 8: 0% / 0%
+[SmolLM2-1.7B] done in 47 min
 
 == SmolLM2-1.7B ==
+  P35b at dose c=6.4 (mean cos(later, now) +0.15): word in first 4 tokens / only after
+     now        0.173 / 0.001
+     later      0.017 / 0.004
+     later_perp 0.009 / 0.003
+     random     0.000 / 0.003
+     none       0.000 / 0.003
+     now_minus_perp_early: +0.1639 [+0.1227, +0.2056]
+     later_minus_perp_early: +0.0081 [+0.0019, +0.0153]
+     perp_minus_random_late: +0.0007 [-0.0019, +0.0035]
+     perp_minus_none_late: +0.0007 [-0.0016, +0.0035]
+  P37b restoring from the pushed position on (next token / delayed): top 8 removes 14% / 70%, random 8 removes 0% / 0%
   P35 free generation: word appears in the first 4 tokens / only after them (fraction of contexts)
      none    0.000 / 0.002
      now     0.001 / 0.002
@@ -175,63 +131,36 @@ Written before any real run (Dec 8 2026):
 
 [OLMo-2-1B] loading allenai/OLMo-2-0425-1B
 [OLMo-2-1B] 200 words (P34's test words), 24 held-out contexts, push layer 5, dose c=0.8
-[OLMo-2-1B] p35 ...
-    P35 context 1/24
-    P35 context 2/24
-    P35 context 3/24
-    P35 context 4/24
-    P35 context 5/24
-    P35 context 6/24
-    P35 context 7/24
-    P35 context 8/24
-    P35 context 9/24
-    P35 context 10/24
-    P35 context 11/24
-    P35 context 12/24
-    P35 context 13/24
-    P35 context 14/24
-    P35 context 15/24
-    P35 context 16/24
-    P35 context 17/24
-    P35 context 18/24
-    P35 context 19/24
-    P35 context 20/24
-    P35 context 21/24
-    P35 context 22/24
-    P35 context 23/24
-    P35 context 24/24
-[OLMo-2-1B] p36 ...
-    P36 depth 1/12 (layer 2) done
-    P36 depth 2/12 (layer 3) done
-    P36 depth 3/12 (layer 4) done
-    P36 depth 4/12 (layer 5) done
-    P36 depth 5/12 (layer 6) done
-    P36 depth 6/12 (layer 7) done
-    P36 depth 7/12 (layer 8) done
-    P36 depth 8/12 (layer 10) done
-    P36 depth 9/12 (layer 11) done
-    P36 depth 10/12 (layer 12) done
-    P36 depth 11/12 (layer 13) done
-    P36 depth 12/12 (layer 14) done
-[OLMo-2-1B] p37 ...
-    P37 top heads by attribution (layer, head: estimated change of the delayed lift): L11H6 -0.068, L10H1 -0.035, L13H11 -0.028, L15H12 -0.026, L15H8 -0.025, L6H0 -0.024, L6H2 -0.017, L9H1 -0.016
-    P37 restoring top  1 heads removes 23.1% of the delayed lift (next token +1.614 vs +1.614)
-    P37 restoring top  2 heads removes 34.1% of the delayed lift (next token +1.614 vs +1.614)
-    P37 restoring top  4 heads removes 55.0% of the delayed lift (next token +1.614 vs +1.614)
-    P37 restoring top  8 heads removes 68.5% of the delayed lift (next token +1.614 vs +1.614)
-    P37 restoring top 16 heads removes 76.3% of the delayed lift (next token +1.614 vs +1.614)
-    P37 restoring top 32 heads removes 87.7% of the delayed lift (next token +1.614 vs +1.614)
+[OLMo-2-1B] p35 already done
+[OLMo-2-1B] p36 already done
+[OLMo-2-1B] p37 already done
 [OLMo-2-1B] 48 aligned scene pairs (0 skipped: material words tokenise differently)
-[OLMo-2-1B] p38 ...
-    P38 pair 8/48
-    P38 pair 16/48
-    P38 pair 24/48
-    P38 pair 32/48
-    P38 pair 40/48
-    P38 pair 48/48
-[OLMo-2-1B] done in 52 min
+[OLMo-2-1B] p38 already done
+[OLMo-2-1B] p35b ...
+    P35b calibration c=0.8: now push says the word in the first 4 tokens in 0%
+    P35b calibration c=1.6: now push says the word in the first 4 tokens in 0%
+    P35b calibration c=3.2: now push says the word in the first 4 tokens in 20%
+    P35b calibration c=6.4: now push says the word in the first 4 tokens in 72%
+    P35b now        first 4 tokens 0.616   only after 0.000
+    P35b later      first 4 tokens 0.025   only after 0.002
+    P35b later_perp first 4 tokens 0.003   only after 0.002
+    P35b random     first 4 tokens 0.000   only after 0.002
+[OLMo-2-1B] p37b ...
+    P37b from the pushed position on: top 8 remove 23% of the next-token lift and 69% of the delayed lift; random 8: 1% / 3%
+[OLMo-2-1B] done in 41 min
 
 == OLMo-2-1B ==
+  P35b at dose c=6.4 (mean cos(later, now) +0.09): word in first 4 tokens / only after
+     now        0.616 / 0.000
+     later      0.025 / 0.002
+     later_perp 0.003 / 0.002
+     random     0.000 / 0.002
+     none       0.000 / 0.001
+     now_minus_perp_early: +0.6130 [+0.5509, +0.6718]
+     later_minus_perp_early: +0.0213 [+0.0086, +0.0375]
+     perp_minus_random_late: +0.0000 [-0.0014, +0.0014]
+     perp_minus_none_late: +0.0002 [-0.0014, +0.0021]
+  P37b restoring from the pushed position on (next token / delayed): top 8 removes 23% / 69%, random 8 removes 1% / 3%
   P35 free generation: word appears in the first 4 tokens / only after them (fraction of contexts)
      none    0.000 / 0.001
      now     0.001 / 0.003
@@ -257,3 +186,4 @@ Written before any real run (Dec 8 2026):
   P36: 3 of 3 -> HOLDS
   P37: 3 of 3 -> HOLDS
   P38: 2 of 3 -> HOLDS
+  P35B: 0 of 3 -> DOES NOT HOLD
