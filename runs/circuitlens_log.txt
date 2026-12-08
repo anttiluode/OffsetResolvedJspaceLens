@@ -1,0 +1,69 @@
+P40, the relay heads on a real push. 2026-12-08 14:07
+Written before any run (Dec 8 2026, after P39 was seen). Each needs two of three models.
+  P40a Exact value change. Push the "later" direction as in P37; at the pushed position, each head's change
+       of W_O,h v_h with and without the push, as a multiple of the same head's change under random pushes of the
+       same size ("exact selectivity"). The 8 P37 heads > 8 layer-matched random heads (mean of 10 draws),
+       95% interval (bootstrap over words) of the difference above 0.
+  P40b Identity. Sum the 8 heads' exact writes for a word (mean over contexts) and compare it with the readout
+       direction of every held-out word: the pushed word's own readout should rank high among them (percentile of
+       the right word, chance 50%). Top 8 >= 70% AND above 8 layer-matched random heads, interval above 0.
+  P40c Where they look. Mean attention from 5-16 tokens after the push back to the pushed position: the "later"
+       push raises it more for the 8 P37 heads than for 8 layer-matched random heads, interval above 0.
+  Descriptive: exact vs direct-path (P39) selectivity per head; the same for the "now" push; attention to the
+  pushed position on clean text; identity by matching a word's write across two halves of the contexts.
+
+[Qwen3-1.7B] loading Qwen/Qwen3-1.7B
+    P40 context 6/24
+    P40 context 12/24
+    P40 context 18/24
+    P40 context 24/24
+[Qwen3-1.7B] done in 2 min
+
+== Qwen3-1.7B ==  (100 held-out words x 24 contexts, heads in layers 9-27)
+  P40a exact selectivity, later push: top 8 1.39x, random 8 1.09x (difference +0.2995 [+0.2950, +0.3041])
+       exact selectivity, now push  : top 8 1.18x, random 8 1.16x (difference +0.0207 [+0.0164, +0.0250])
+  P40b rank of the pushed word      : top 8 93%, random 8 67% (difference +0.2595 [+0.2317, +0.2868])
+  P40c attention change, lags 5-16  : top 8 -0.008, random 8 0.001 (difference -0.0089 [-0.0091, -0.0087])
+  clean attention to the pushed position from 5-16 tokens later: top 8 0.029, random 8 0.009, uniform 0.015
+  identity across context halves (top-1): top 8 98%, random 8 98%, chance 1%
+  per head (exact sel / direct-path sel / attention change / clean attention): L18H12 1.43x/1.51x/-0.001/0.037, L17H6 1.21x/1.28x/-0.000/0.015, L15H8 1.53x/2.01x/-0.006/0.024, L10H6 2.30x/2.77x/-0.047/0.058, L24H2 1.10x/1.10x/-0.000/0.021, L14H4 1.34x/1.53x/-0.010/0.042, L16H5 1.17x/1.07x/-0.002/0.027, L19H6 1.05x/1.00x/+0.001/0.007
+  P40a: holds  P40b: holds  P40c: does not hold
+
+[SmolLM2-1.7B] loading HuggingFaceTB/SmolLM2-1.7B
+    P40 context 6/24
+    P40 context 12/24
+    P40 context 18/24
+    P40 context 24/24
+[SmolLM2-1.7B] done in 2 min
+
+== SmolLM2-1.7B ==  (100 held-out words x 24 contexts, heads in layers 8-23)
+  P40a exact selectivity, later push: top 8 2.62x, random 8 1.26x (difference +1.3587 [+1.3297, +1.3881])
+       exact selectivity, now push  : top 8 1.42x, random 8 1.40x (difference +0.0267 [+0.0217, +0.0320])
+  P40b rank of the pushed word      : top 8 81%, random 8 64% (difference +0.1621 [+0.1137, +0.2074])
+  P40c attention change, lags 5-16  : top 8 0.018, random 8 -0.002 (difference +0.0204 [+0.0195, +0.0214])
+  clean attention to the pushed position from 5-16 tokens later: top 8 0.020, random 8 0.008, uniform 0.015
+  identity across context halves (top-1): top 8 100%, random 8 100%, chance 1%
+  per head (exact sel / direct-path sel / attention change / clean attention): L13H19 2.84x/3.25x/+0.023/0.026, L16H1 2.90x/1.86x/+0.068/0.019, L8H13 4.50x/4.58x/+0.010/0.006, L17H11 2.45x/1.83x/+0.003/0.018, L18H15 1.95x/1.07x/+0.004/0.031, L15H24 2.48x/2.10x/+0.015/0.012, L14H10 1.40x/1.06x/+0.011/0.030, L20H23 2.44x/1.32x/+0.013/0.017
+  P40a: holds  P40b: holds  P40c: holds
+
+[OLMo-2-1B] loading allenai/OLMo-2-0425-1B
+    P40 context 6/24
+    P40 context 12/24
+    P40 context 18/24
+    P40 context 24/24
+[OLMo-2-1B] done in 2 min
+
+== OLMo-2-1B ==  (100 held-out words x 24 contexts, heads in layers 5-15)
+  P40a exact selectivity, later push: top 8 1.78x, random 8 1.31x (difference +0.4696 [+0.4389, +0.5032])
+       exact selectivity, now push  : top 8 1.36x, random 8 1.33x (difference +0.0297 [+0.0219, +0.0378])
+  P40b rank of the pushed word      : top 8 85%, random 8 63% (difference +0.2253 [+0.1783, +0.2686])
+  P40c attention change, lags 5-16  : top 8 0.007, random 8 -0.001 (difference +0.0074 [+0.0068, +0.0081])
+  clean attention to the pushed position from 5-16 tokens later: top 8 0.018, random 8 0.008, uniform 0.015
+  identity across context halves (top-1): top 8 100%, random 8 100%, chance 1%
+  per head (exact sel / direct-path sel / attention change / clean attention): L11H6 2.42x/2.21x/+0.007/0.011, L10H1 1.49x/1.14x/+0.005/0.031, L13H11 2.16x/1.66x/+0.014/0.015, L15H12 1.58x/1.01x/+0.005/0.016, L15H8 1.64x/1.04x/+0.000/0.001, L6H0 2.09x/2.21x/+0.001/0.014, L6H2 1.19x/1.08x/+0.017/0.035, L9H1 1.67x/1.42x/+0.006/0.018
+  P40a: holds  P40b: holds  P40c: holds
+
+== verdicts (each needs two of three models) ==
+  P40a: 3 of 3 -> HOLDS
+  P40b: 3 of 3 -> HOLDS
+  P40c: 2 of 3 -> HOLDS
