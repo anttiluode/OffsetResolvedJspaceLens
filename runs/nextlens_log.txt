@@ -446,3 +446,174 @@ Added Dec 8 2026 after Neon and Sol, while the run above was going, before any o
   P37: 3 of 3 -> HOLDS
   P38: 2 of 3 -> HOLDS
   P35B: 0 of 3 -> DOES NOT HOLD
+Next tests on the offset lens. 2026-12-08 13:19
+Written before any real run (Dec 8 2026):
+  P35  Free generation (40 greedy tokens, one push at the last prompt token, depth 0.33, P34's dose). The
+       "later" push makes the word appear ONLY after the first 4 tokens more often than (i) a random push and
+       (ii) no push, AND it makes the word appear within the first 4 tokens less often than the "now" push.
+       All three 95% intervals (bootstrap over words) above 0. In two of three models.
+  P36  The "later" direction pushed at each of the 12 depths (same fraction of |h|). The lift's centre of mass
+       over offsets 1-40 moves closer as the push gets deeper: Spearman(depth, centre) <= -0.6 and the bootstrap
+       interval of the slope below 0. In two of three models.
+  P37  Restoring the 8 heads ranked highest (on the other half of the words) removes at least 30% of the
+       "later" push's delayed lift (outputs 5-16 after the push) and more than 8 layer-matched random heads,
+       95% interval of the difference above 0. In two of three models.
+  P38  Swapping those 8 heads' outputs after the material word between the foam and stone versions of a
+       scene moves its score at least 20% of the way to the other version, and more than 8 layer-matched
+       random heads, 95% interval (bootstrap over scene pairs) above 0. Only pairs the model already tells apart
+       (hard - soft > 0.5 nats) count. In two of three models.
+Added Dec 8 2026 after Neon and Sol, while the run above was going, before any of it was seen:
+  P35b (redesigned after P35 hit a floor: at P34's dose even the "now" push almost never put the word in greedy
+       text; written before P35b ran). Dose = the smallest of 0.8, 1.6, 3.2, 6.4 x |h| at which the "now" push puts
+       the word in the first 4 tokens in at least half of 20 calibration words x 4 contexts. At that dose, the
+       "later" direction with its "now" component projected out (later_perp) appears in the first 4 tokens less
+       often than both the "now" and the plain "later" push, AND appears only after them more often than a random
+       push. All three 95% intervals above 0. In two of three models.
+  P37b (descriptive) The top 8 heads and 8 layer-matched random heads restored from the pushed position itself
+       onward: how much of the next-token lift and of the delayed lift each removes. Do the relay heads
+       prefer the delayed horizon?
+
+[Qwen3-1.7B] loading Qwen/Qwen3-1.7B
+[Qwen3-1.7B] 200 words (P34's test words), 24 held-out contexts, push layer 9, dose c=0.8
+[Qwen3-1.7B] p35 already done
+[Qwen3-1.7B] p36 already done
+[Qwen3-1.7B] p37 already done
+[Qwen3-1.7B] 48 aligned scene pairs (0 skipped: material words tokenise differently)
+[Qwen3-1.7B] p38 already done
+[Qwen3-1.7B] p35b already done
+[Qwen3-1.7B] p37b already done
+[Qwen3-1.7B] p37c ...
+    P37c next-token lift +2.214 nats, of which 30% goes through attention heads; the top 8 remove 0.413 nats now and 0.255 nats later (62% of the attention-borne next-token lift)
+[Qwen3-1.7B] done in 5 min
+
+== Qwen3-1.7B ==
+  P35b at dose c=6.4 (mean cos(later, now) +0.24): word in first 4 tokens / only after
+     now        0.001 / 0.002
+     later      0.000 / 0.003
+     later_perp 0.000 / 0.003
+     random     0.000 / 0.002
+     none       0.000 / 0.003
+     now_minus_perp_early: +0.0009 [+0.0002, +0.0019]
+     later_minus_perp_early: +0.0000 [+0.0000, +0.0000]
+     perp_minus_random_late: +0.0014 [-0.0007, +0.0037]
+     perp_minus_none_late: +0.0009 [-0.0016, +0.0037]
+  P37c (later push) next-token lift +2.214 nats, delayed +0.417; share of the next-token lift that goes through attention 30%; top 8 remove 0.413 / 0.255 nats (= 62% of the attention-borne next-token lift)
+  P37b restoring from the pushed position on (next token / delayed): top 8 removes 19% / 61%, random 8 removes 1% / -0%
+  P35 free generation: word appears in the first 4 tokens / only after them (fraction of contexts)
+     none    0.000 / 0.003
+     now     0.000 / 0.001
+     later   0.000 / 0.002
+     random  0.000 / 0.002
+     later_minus_random_late: +0.0000 [-0.0008, +0.0008]
+     later_minus_none_late: -0.0004 [-0.0015, +0.0006]
+     now_minus_later_early: +0.0000 [+0.0000, +0.0000]
+  P36 centre of the lift over offsets 1-40, by push depth (later push / now push):
+     0.10:19.9/16.7  0.18:19.4/15.2  0.26:19.1/15.6  0.33:17.4/15.1  0.41:16.9/14.9  0.49:16.3/13.9  0.56:15.0/12.6  0.64:14.4/10.7  0.72:15.0/10.1  0.80:15.0/10.9  0.87:11.6/12.4  0.95:13.6/12.1
+     Spearman(depth, centre) -0.96; slope -0.664 per depth step [-0.710, -0.623]
+  P37 relay heads. Delayed lift of the later push without restoring: +0.417 nats
+     restoring top-k removes: k=1 18%  k=2 28%  k=4 42%  k=8 58%  k=16 75%  k=32 89%   all heads after the push layer 100%
+     top 8 vs 8 layer-matched random heads: 57.9% vs -0.3% (difference +0.582 [+0.564, +0.599])
+     the same 8 heads remove 59% of the NOW push's (small) delayed lift
+     heads: L18H12, L17H6, L15H8, L10H6, L24H2, L14H4, L16H5, L19H6
+  P38 matched scenes: 48 pairs, 24 that the model tells apart (mean hard - soft score 0.53 nats)
+     shift toward the other scene: top 8 13.6%, random 8 1.5%, all heads after layer 81.3%, all heads 100.0%
+     top 8 - random 8: +0.121 [-0.100, +0.321]
+
+[SmolLM2-1.7B] loading HuggingFaceTB/SmolLM2-1.7B
+[SmolLM2-1.7B] 200 words (P34's test words), 24 held-out contexts, push layer 8, dose c=0.8
+[SmolLM2-1.7B] p35 already done
+[SmolLM2-1.7B] p36 already done
+[SmolLM2-1.7B] p37 already done
+[SmolLM2-1.7B] 48 aligned scene pairs (0 skipped: material words tokenise differently)
+[SmolLM2-1.7B] p38 already done
+[SmolLM2-1.7B] p35b already done
+[SmolLM2-1.7B] p37b already done
+[SmolLM2-1.7B] p37c ...
+    P37c next-token lift +2.434 nats, of which 49% goes through attention heads; the top 8 remove 0.337 nats now and 0.382 nats later (28% of the attention-borne next-token lift)
+[SmolLM2-1.7B] done in 4 min
+
+== SmolLM2-1.7B ==
+  P35b at dose c=6.4 (mean cos(later, now) +0.15): word in first 4 tokens / only after
+     now        0.173 / 0.001
+     later      0.017 / 0.004
+     later_perp 0.009 / 0.003
+     random     0.000 / 0.003
+     none       0.000 / 0.003
+     now_minus_perp_early: +0.1639 [+0.1227, +0.2056]
+     later_minus_perp_early: +0.0081 [+0.0019, +0.0153]
+     perp_minus_random_late: +0.0007 [-0.0019, +0.0035]
+     perp_minus_none_late: +0.0007 [-0.0016, +0.0035]
+  P37c (later push) next-token lift +2.434 nats, delayed +0.544; share of the next-token lift that goes through attention 49%; top 8 remove 0.337 / 0.382 nats (= 28% of the attention-borne next-token lift)
+  P37b restoring from the pushed position on (next token / delayed): top 8 removes 14% / 70%, random 8 removes 0% / 0%
+  P35 free generation: word appears in the first 4 tokens / only after them (fraction of contexts)
+     none    0.000 / 0.002
+     now     0.001 / 0.002
+     later   0.000 / 0.001
+     random  0.000 / 0.002
+     later_minus_random_late: -0.0006 [-0.0015, +0.0002]
+     later_minus_none_late: -0.0010 [-0.0021, +0.0000]
+     now_minus_later_early: +0.0002 [-0.0004, +0.0010]
+  P36 centre of the lift over offsets 1-40, by push depth (later push / now push):
+     0.10:19.3/18.5  0.18:18.4/16.1  0.26:18.3/14.1  0.33:18.6/13.4  0.41:19.7/12.1  0.49:17.0/10.1  0.56:18.1/9.1  0.64:16.0/10.8  0.72:14.4/10.2  0.80:15.7/11.2  0.87:17.1/11.4  0.95:17.1/12.1
+     Spearman(depth, centre) -0.71; slope -0.294 per depth step [-0.332, -0.257]
+  P37 relay heads. Delayed lift of the later push without restoring: +0.544 nats
+     restoring top-k removes: k=1 26%  k=2 44%  k=4 57%  k=8 70%  k=16 82%  k=32 87%   all heads after the push layer 101%
+     top 8 vs 8 layer-matched random heads: 70.0% vs 0.3% (difference +0.696 [+0.668, +0.727])
+     the same 8 heads remove 35% of the NOW push's (small) delayed lift
+     heads: L13H19, L16H1, L8H13, L17H11, L18H15, L15H24, L14H10, L20H23
+  P38 matched scenes: 48 pairs, 7 that the model tells apart (mean hard - soft score 0.02 nats)
+     shift toward the other scene: top 8 47.5%, random 8 11.2%, all heads after layer 81.3%, all heads 100.0%
+     top 8 - random 8: +0.363 [+0.185, +0.527]
+
+[OLMo-2-1B] loading allenai/OLMo-2-0425-1B
+[OLMo-2-1B] 200 words (P34's test words), 24 held-out contexts, push layer 5, dose c=0.8
+[OLMo-2-1B] p35 already done
+[OLMo-2-1B] p36 already done
+[OLMo-2-1B] p37 already done
+[OLMo-2-1B] 48 aligned scene pairs (0 skipped: material words tokenise differently)
+[OLMo-2-1B] p38 already done
+[OLMo-2-1B] p35b already done
+[OLMo-2-1B] p37b already done
+[OLMo-2-1B] p37c ...
+    P37c next-token lift +1.614 nats, of which 49% goes through attention heads; the top 8 remove 0.378 nats now and 0.204 nats later (48% of the attention-borne next-token lift)
+[OLMo-2-1B] done in 4 min
+
+== OLMo-2-1B ==
+  P35b at dose c=6.4 (mean cos(later, now) +0.09): word in first 4 tokens / only after
+     now        0.616 / 0.000
+     later      0.025 / 0.002
+     later_perp 0.003 / 0.002
+     random     0.000 / 0.002
+     none       0.000 / 0.001
+     now_minus_perp_early: +0.6130 [+0.5509, +0.6718]
+     later_minus_perp_early: +0.0213 [+0.0086, +0.0375]
+     perp_minus_random_late: +0.0000 [-0.0014, +0.0014]
+     perp_minus_none_late: +0.0002 [-0.0014, +0.0021]
+  P37c (later push) next-token lift +1.614 nats, delayed +0.298; share of the next-token lift that goes through attention 49%; top 8 remove 0.378 / 0.204 nats (= 48% of the attention-borne next-token lift)
+  P37b restoring from the pushed position on (next token / delayed): top 8 removes 23% / 69%, random 8 removes 1% / 3%
+  P35 free generation: word appears in the first 4 tokens / only after them (fraction of contexts)
+     none    0.000 / 0.001
+     now     0.001 / 0.003
+     later   0.000 / 0.001
+     random  0.000 / 0.002
+     later_minus_random_late: -0.0006 [-0.0019, +0.0004]
+     later_minus_none_late: +0.0000 [-0.0010, +0.0010]
+     now_minus_later_early: +0.0004 [+0.0000, +0.0010]
+  P36 centre of the lift over offsets 1-40, by push depth (later push / now push):
+     0.10:18.3/11.0  0.18:18.0/11.7  0.26:18.0/11.8  0.33:17.7/10.6  0.41:16.9/9.7  0.49:16.1/9.3  0.56:15.8/9.3  0.64:14.4/8.8  0.72:15.5/8.1  0.80:13.7/8.1  0.87:15.6/8.9  0.95:16.0/9.9
+     Spearman(depth, centre) -0.85; slope -0.334 per depth step [-0.374, -0.297]
+  P37 relay heads. Delayed lift of the later push without restoring: +0.298 nats
+     restoring top-k removes: k=1 23%  k=2 34%  k=4 55%  k=8 68%  k=16 76%  k=32 88%   all heads after the push layer 100%
+     top 8 vs 8 layer-matched random heads: 68.5% vs 3.2% (difference +0.653 [+0.555, +0.762])
+     the same 8 heads remove 66% of the NOW push's (small) delayed lift
+     heads: L11H6, L10H1, L13H11, L15H12, L15H8, L6H0, L6H2, L9H1
+  P38 matched scenes: 48 pairs, 12 that the model tells apart (mean hard - soft score 0.08 nats)
+     shift toward the other scene: top 8 29.9%, random 8 9.8%, all heads after layer 97.8%, all heads 100.0%
+     top 8 - random 8: +0.202 [+0.069, +0.335]
+
+== verdicts (each needs two of three models) ==
+  P35: 0 of 3 -> DOES NOT HOLD
+  P36: 3 of 3 -> HOLDS
+  P37: 3 of 3 -> HOLDS
+  P38: 2 of 3 -> HOLDS
+  P35B: 0 of 3 -> DOES NOT HOLD
