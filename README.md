@@ -1,5 +1,11 @@
 # Offset-resolved J-space lens
 
+> **Paper (Dec 8 2026): [Now and Later in the Jacobian Lens — a pre-registered study of depth, time and relay heads in
+> three small language models](paper/main.pdf)** (PDF, 14 pages). Covers this repo, [MathematicalQualiaClaude2](https://github.com/anttiluode/MathematicalQualiaClaude2)
+> and [RotationMemoryInJspaceDrivenByJspaceTurning](https://github.com/anttiluode/RotationMemoryInJspaceDrivenByJspaceTurning),
+> failures and corrections included. LaTeX source in [`paper/main.tex`](paper/main.tex); every figure is drawn from the run
+> files by [`paper/figures.py`](paper/figures.py).
+
 **Status: run on Qwen3-1.7B, SmolLM2-1.7B and OLMo-2-1B (Dec 7-8 2026). P31a and P34 hold, P31b and P32 fail, P33
 passes by its rule but for the wrong reason. See Results.** The predictions below were written before the run.
 
