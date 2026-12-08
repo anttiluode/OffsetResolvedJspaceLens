@@ -1,7 +1,7 @@
 # Offset-resolved J-space lens
 
-**Status: built and tested on tiny random models. Nothing has run on a real model yet.** The predictions
-below were written before any real run.
+**Status: run on Qwen3-1.7B, SmolLM2-1.7B and OLMo-2-1B (Dec 7-8 2026). P31a and P34 hold, P31b and P32 fail, P33
+passes by its rule but for the wrong reason. See Results.** The predictions below were written before the run.
 
 ## The question
 
@@ -33,6 +33,63 @@ Each slice is kept two ways, as Sol asked:
   adding more terms
 
 Halves A and B (even and odd passages) give independent estimates.
+
+## Results (Dec 8 2026)
+
+Full report: `runs/offsetlens_results.txt`. The summed slices match the broad lens closely from the middle of the
+network on (cos 0.90-1.00), less well at the first depths (0.49-0.80: the dropped offsets above 95 and the two
+output positions per passage). The real-journey fingerprints reproduce MathematicalQualiaClaude2's (change shape,
+mean top-1 16.5% here vs 19.0% there; one depth 93.4% vs 93.7%).
+
+**What held**
+
+- **The lens is a now/later blend whose balance moves with depth, the same way in all three models.** The share of the
+  lens that is "now" (the next token) rises from 0.19 / 0.25 / 0.27 at depth 0.10 to 0.85 / 0.80 / 0.72 at depth 0.95
+  (Qwen / SmolLM2 / OLMo); the fitted mixing angle goes from 81 / 67 / 59 degrees (mostly later) to 10 / 17 / 17 (mostly
+  now). Per position, the pull on far offsets collapses with depth (Qwen, offsets 49-95: about 150x weaker at the last
+  depth than at the first), while the pull on the next token falls only about 3x. Early layers write for later; late
+  layers write for now.
+- **Now and later are nearly orthogonal early on** (median angle 87 / 90 / 88 degrees at depth 0.10) and converge
+  deeper (60-70 / 48 / 58 degrees).
+- **P34 holds, 3 of 3: the two directions do different things.** Equal pushes at depth 0.33 on held-out text: the
+  now-direction wins at the next token by +3.17 / +1.22 / +1.39 nats; the later-direction wins 5-16 tokens later by
+  +0.19 / +0.52 / +0.24 nats. The now-push barely persists (+0.04 nats later in SmolLM2 and OLMo); a random push does
+  nothing. At this layer, "say it now" and "make it come up later" are separate directions. Fair caveat: each slice is
+  the averaged gradient of its own target, so this is partly a validation of the decomposition at a real dose on new
+  text, not a surprise.
+- **Which words have different now and later directions:** the smallest angles are content words (kids, research,
+  teachers, options, images, funding); the largest are *the, them, they, him, that, those*, numbers (*one, two, ten,
+  eight*), code tokens (*elif, isinstance*) and word pieces (*dis, lik, beg, con*). Words whose appearance is decided by
+  topic point the same way now and later; words decided by grammar or local form do not.
+
+**What failed**
+
+- **P32 fails (1 of 3): the turn is not a cross-fade of two fixed directions.** A changing mix of each word's fixed
+  now- and later-directions beats its single direction by only +0.024 / +0.017 / +0.014 (needed 0.02), and simple
+  interpolation between neighbouring depths beats the mix by 0.15-0.18. Each slice turns on its own: first-to-last-depth
+  cosine is 0.16 / 0.09 / 0.11 for "now" alone and 0.06 / 0.03 / 0.04 for "later" alone, about as much as their sum.
+  The depth rotation is real geometry inside each channel, not a mixing artefact. (A word's own later-direction does
+  matter: swapping in another word's makes the mix 0.05-0.09 worse.)
+- **P31: the now/later angle barely predicts which words turn.** Raw drift: partial rho +0.041 [+0.001, +0.077] /
+  +0.102 / -0.003, so P31a "holds" 2 of 3 only by the letter, with tiny effects. Relational drift: -0.068 / +0.155 /
+  +0.009, so P31b fails, with opposite signs in two models. The plain correlations (0.17-0.33 for raw drift) mostly vanish
+  under the controls, most likely because noisy words have both large angles and large drift.
+
+**P33: passes by its rule, but the test was wrong.** Fingerprints rebuilt from the two-direction model identify the
+word in another model *better* than the real journeys (47.2% vs 16.5% top-1). That cannot mean the mixture captures the
+journey; it predicts held-out depths poorly (above). In the mixture, every word's change between depths comes from
+two *fixed* directions plus one mixing schedule shared by all words, so its "change shape" is static geometry in
+disguise, and static geometry identifies words at 93%. The lesson cuts back into MathematicalQualiaClaude2's P19:
+**cross-model identification from change shape can be reproduced, and exceeded, by words that do no word-specific
+moving at all**, only two fixed directions each and a shared depth schedule. MathematicalQualiaClaude2 already found that
+a word's own position explains 76-86% of the change variance. So P19 shows that models share a geometry and a schedule.
+It is not, by itself, evidence that each word does its own computation across depth.
+
+**Reading:** the lens has two channels, "now" and "later", with a depth schedule shared by all three models (early
+layers write for later, late layers for now), and pushing them causally does different things. The 70-degree turn is
+not explained by that schedule; both channels rotate on their own. Whether individual words do their own computation
+across depth is still open, and the fingerprint result alone can't settle it. The test that can is the context-labelled
+one: the same word in two matched scenes.
 
 ## Predictions (written before any real run, Dec 7 2026)
 
