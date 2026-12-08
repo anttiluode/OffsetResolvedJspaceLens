@@ -39,7 +39,8 @@ ahead. (3)~A push's reach shrinks with depth. (4)~About half or more of the imme
 position's own column, while the delayed effect crosses positions only through attention, and eight heads carry
 58--70\% of it (random heads in the same layers: 0--3\%). (5)~Those heads' value--output weights pass the ``later''
 direction on at 1.5--2.1$\times$ the rate of a random direction and the ``now'' direction no better than random heads
-do, also on exact value changes under a real push. Several ideas failed: one push does not make a model
+do, also on exact value changes under a real push, and their summed writes point back at the pushed word more often
+than random heads' do (75th / 67th / 76th percentile against 60th--62nd). Several ideas failed: one push does not make a model
 \emph{say} a word later; the 70$^\circ$ turn of word directions through depth is not a cross-fade of ``now'' and
 ``later''; and an earlier result, that words can be recognised in another model by how they move through depth, is
 reproduced, and exceeded, by words that do no word-specific moving at all. We also report a memory module built on the
@@ -84,7 +85,7 @@ balance follows one depth schedule in three model families.
 shrinks with depth.
 \item A small set of attention heads that carry the delayed effect, identified by gradient attribution on one half of
 the words and confirmed by restoring them on the other half; then confirmed again from the weights alone, and on
-exact value changes; whether the word's identity survives is being rescored (Section~\ref{sec:corrections}).
+exact value changes, including a modest test of whether the word's identity survives.
 \item Negative results: no ``plant a word for later'' with one push; no cross-fade explanation of the depth turn; a
 rotation memory that carries nothing a model can use; and a correction to an earlier cross-model identification
 result.
@@ -374,14 +375,17 @@ Under a now-push the two groups are nearly equal (1.18 vs 1.16, 1.42 vs 1.40, 1.
 looked unselective on the direct path are selective on the exact one (SmolLM2 L18H15: 1.07$\to$1.95$\times$; OLMo-2
 L15H12: 1.01$\to$1.58$\times$); in Qwen3 the deepest ones stay low (L19H6 1.05$\times$, L24H2 1.10$\times$).
 
-\textbf{P40b, identity (verdict pending: scored the wrong way round).} Does the summed write of the 8 heads still
-point at the pushed word? As registered, the test takes each word's write and asks where that word's own readout ranks
-among the readouts of all 100 held-out words. The first run's scorer ranked the other way: it took each word's readout
-and asked where that word's write ranks among all the writes (a reviewer caught it; Section~\ref{sec:corrections}). On
-that reverse question the relay heads reach the 93rd / 81st / 85th percentile against the 67th / 64th / 63rd for random
-heads (chance 50th). The two rankings can differ, so we do not count P40b until it is rescored as registered. A second
-identity check, matching a word's write across two halves of the contexts, was 98--100\% for both groups and cannot
-tell them apart.
+\textbf{P40b, identity (holds, 2 of 3; weaker than first reported).} Does the summed write of the 8 heads still point
+at the pushed word? As registered, the test takes each word's write and asks where that word's own readout ranks among
+the readouts of all 100 held-out words (chance: 50th percentile). The relay heads reach the 75th / 67th / 76th
+percentile, against the 61st / 60th / 62nd for layer-matched random heads. The difference is above zero in all three
+models, but SmolLM2 misses the pre-registered 70th-percentile bar, so P40b holds in two of three. The first run's
+scorer ranked the other way round, each word's write among all the writes for a given readout, and gave higher numbers
+(93rd / 81st / 85th against 67th / 64th / 63rd); a reviewer caught the mismatch with the registered question
+(Section~\ref{sec:corrections}), and we report that version only as descriptive. Even random heads' writes point back
+at the word somewhat (about the 60th percentile), so identity is not unique to the relay heads; they keep it better.
+A second identity check, matching a word's write across two halves of the contexts, was 98--100\% for both groups and
+cannot tell them apart.
 
 \textbf{P40c, where they look (holds, 2 of 3).} Attention from 5--16 tokens after the push back to the pushed
 position. On clean text the relay heads already look back more than random heads (0.029 / 0.020 / 0.018 against
@@ -393,8 +397,8 @@ relay works through what the heads carry, not through the push drawing their att
 \centering
 \includegraphics[width=\linewidth]{fig/weights.pdf}
 \caption{P40. Left and middle: exact change of each head's write at the pushed position, relative to random pushes of
-the same size, for the 8 relay heads and 8 layer-matched random heads (mean of 10 draws). Right: the reverse ranking from the first run (each word's write among all writes, scored against its readout;
-chance 50), not the registered P40b test, which awaits a rescore.}
+the same size, for the 8 relay heads and 8 layer-matched random heads (mean of 10 draws). Right (P40b, as registered): percentile rank of the pushed word's own readout among the readouts of all 100
+held-out words, for the summed write of the 8 heads (chance 50; dotted line).}
 \label{fig:weights}
 \end{figure}
 
@@ -412,7 +416,8 @@ P39 selectivity, now-direction & 0.89 / 0.92 & 0.86 / 0.91 & 0.97 / 0.98 \\
 P39 relay heads' percentile within their layer & 91\% & 92\% & 80\% \\
 P40a exact selectivity, later-push & 1.39 / 1.09 & 2.62 / 1.26 & 1.78 / 1.31 \\
 P40a exact selectivity, now-push & 1.18 / 1.16 & 1.42 / 1.40 & 1.36 / 1.33 \\
-P40b, reverse ranking only (see text) & 93 / 67 & 81 / 64 & 85 / 63 \\
+P40b word rank, as registered (pct.) & 75 / 61 & 67 / 60 & 76 / 62 \\
+\quad reverse ranking (descriptive) & 93 / 67 & 81 / 64 & 85 / 63 \\
 P40c attention change, lags 5--16 & $-0.008$ / $+0.001$ & $+0.018$ / $-0.002$ & $+0.007$ / $-0.001$ \\
 clean attention to the pushed position & 0.029 / 0.009 & 0.020 / 0.008 & 0.018 / 0.008 \\
 \bottomrule
@@ -441,7 +446,8 @@ the next one. The two horizons are distinct directions that do distinct things w
 push is half or more local to the pushed position's column; the delayed effect is carried to later positions by
 attention, and a few heads carry most of it. Those heads are not general amplifiers of lens directions: their
 value--output maps favour the later-direction over a random one and treat the now-direction like any other head does,
-and they look back further than typical heads (whether their writes keep the word's identity awaits the rescore). In SmolLM2 and OLMo-2 the
+their writes point back at the pushed word somewhat better than random heads' do, and they look back further than
+typical heads. In SmolLM2 and OLMo-2 the
 push also draws their attention; in Qwen3 it does not, and the same heads also carry part of the later-push's
 immediate effect.
 
@@ -486,8 +492,8 @@ P35b, which also failed.
 \item \textbf{P36}: holds, but the expected ``lands further ahead'' shape was wrong; the effect is about reach.
 \item \textbf{P37b} (``the heads prefer the delayed horizon''): in Qwen3 this was the denominator; corrected by P37c.
 \item \textbf{P40b}: the first run's scorer ranked each word's write among all writes (columns of the similarity
-matrix) instead of each write's word among all readouts (rows), as registered. Fixed in the code; the verdict waits
-for the rerun.
+matrix) instead of each write's word among all readouts (rows), as registered. Rescored as registered, it holds in
+two of three models (SmolLM2 misses the 70th-percentile bar), with smaller numbers than first reported.
 \item \textbf{Smaller slips}, caught in review: the 150$\times$/3$\times$ far-versus-near collapse is Qwen3's, not
 all three models'; ratios of fractions were briefly reported as ratios of nats; an early summary said calibration
 never reached 50\%, but OLMo-2 did.
@@ -531,7 +537,7 @@ P37 & \holds{} 3/3 & Restoring the top 8 heads removes $\ge30\%$ of the delayed 
 P38 & \holds{} 2/3, thin & Swapping those heads moves a matched-scene judgement $\ge20\%$. \\
 P39 & \holds{} 3/3 & The relay heads' weights favour the later-direction more than random heads'. \\
 P40a & \holds{} 3/3 & \dots and so do their exact value changes on a real push. \\
-P40b & pending & Their summed write ranks the pushed word $\ge 70$th percentile, above random heads (first run scored the reverse ranking). \\
+P40b & \holds{} 2/3 & Their summed write ranks the pushed word $\ge 70$th percentile, above random heads (rescored as registered). \\
 P40c & \holds{} 2/3 & The push raises their attention back to the pushed position more than random heads'. \\
 \bottomrule
 \end{tabularx}

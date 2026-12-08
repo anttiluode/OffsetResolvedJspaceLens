@@ -106,15 +106,15 @@ for k, (lab, key) in enumerate((("'later' push", "exact_sel_later"), ("'now' pus
     ax[k].set_xticks(x, [SHORT[m] for m in M])
     ax[k].set(title=lab, ylim=(0, 2.9))
 ax[0].set_ylabel("value change vs random push")
-ax[0].legend(frameon=False, loc="upper left", fontsize=7)
-key = "identity_percentile_reverse" if "identity_percentile_reverse" in J(M[0], "p40") else "identity_percentile"
+ax[0].legend(frameon=False, loc="upper right", fontsize=7)
+key = "identity_percentile"
 t = [100 * J(m, "p40")[key]["top8"] for m in M]
 r = [100 * J(m, "p40")[key]["random8"] for m in M]
 ax[2].bar(x - 0.18, t, 0.34, color=LATER)
 ax[2].bar(x + 0.18, r, 0.34, color=GREY)
 ax[2].axhline(50, color="#555", lw=0.6, ls=":")
 ax[2].set_xticks(x, [SHORT[m] for m in M])
-ax[2].set(title="reverse ranking (first run)", ylabel="percentile", ylim=(0, 100))
+ax[2].set(title="rank of the pushed word", ylabel="percentile", ylim=(0, 100))
 for a_ in ax:
     a_.tick_params(axis="x", labelsize=7)
 fig.subplots_adjust(wspace=0.45)
