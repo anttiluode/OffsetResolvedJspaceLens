@@ -1,5 +1,8 @@
 # Offset-resolved J-space lens
 
+EDIT: Followed by 'Inner Speech' Repo: https://github.com/anttiluode/InnerSpeech 
+
+
 > **Paper (Dec 8 2026): [Now and Later in the Jacobian Lens — a pre-registered study of depth, time and relay heads in
 > three small language models](paper/main.pdf)** (PDF, 14 pages). Covers this repo, [MathematicalQualiaClaude2](https://github.com/anttiluode/MathematicalQualiaClaude2)
 > and [RotationMemoryInJspaceDrivenByJspaceTurning](https://github.com/anttiluode/RotationMemoryInJspaceDrivenByJspaceTurning),
