@@ -153,14 +153,16 @@ the push layer on restored from the pushed position onward.
 - **On equal footing, the preference for the delayed horizon holds in two models and vanishes in Qwen.** Counting only
   the attention-borne part, the top 8 carry 62% now vs 61% later in Qwen (no preference), 28% vs 70% in SmolLM2 (strong),
   48% vs 69% in OLMo (moderate). The P37b headline "they favour the delayed horizon" was mostly the denominator in Qwen.
-- **The heads are best read as "read the pushed content" heads,** used both by later positions and by the pushed
-  position itself (a head at position p attends to p too). In SmolLM2 they are more specialised for the far horizon.
+- **All of P37c is the "later" push (Neon).** The 62% / 28% / 48% say how much of the *later* push's immediate bleed
+  goes through these heads, not how they treat a "now" push. In Qwen that bleed uses the same heads as the delayed
+  effect (a head at position p also attends to p); in SmolLM2 it mostly does not. P39 below shows what the heads pass on.
 - Not exact: nats from separate restorations do not add up strictly, and "through attention" here means "removed by
   restoring all heads", which includes heads at the pushed position reading itself.
 
 **Where the three runs leave it.** Holding: the lens splits into "now" and "later" channels that act differently (P34);
 a push's reach shrinks with depth (P36); a few attention heads relay a push to later tokens (P37). The immediate effect
-is half or more local, the delayed one all attention (P37c). Mixed: whether those heads prefer the delayed horizon
+is half or more local, the delayed one all attention (P37c). The relay heads' value-output weights pass the "later"
+direction on at 1.5-2.1x a random one and the "now" direction no better than random (P39, 3 of 3). Mixed: whether those heads prefer the delayed horizon
 (yes in SmolLM2 and OLMo, no in Qwen). Thin: those heads may also carry a story detail into its consequence (P38: holds
 by the pre-registered rule in SmolLM2 and OLMo, but on 7 and 12 pairs in models that barely know the physics). Failed:
 the "later" channel is a weak bias on probabilities, not a plan the model acts on (P35, P35b).
@@ -183,6 +185,30 @@ directions. 1.0x = the head passes this direction on no more than a random one.
   favour "later" over "now" more than random heads do.
 - If P39 fails, the relay is more likely in **where the heads look** (query-key) than in **what they pass on**. This
   is the direct path only: it ignores what the layers between the push and the head do to the pushed vector.
+
+**Result (Dec 8): P39 holds, 3 of 3. The relay heads pass on the "later" direction, and not the "now" one.**
+
+| | Qwen3 | SmolLM2 | OLMo-2 |
+|---|---|---|---|
+| selectivity for "later": top 8 / random 8 | **1.53x** / 1.03x | **2.13x** / 0.97x | **1.47x** / 1.04x |
+| difference, 95% interval | +0.51 [+0.50, +0.51] | +1.16 [+1.13, +1.20] | +0.43 [+0.40, +0.46] |
+| selectivity for "now": top 8 / random 8 | 0.89x / 0.92x | 0.86x / 0.91x | 0.97x / 0.98x |
+| later/now ratio: top 8 / random 8 | 1.73 / 1.12 | 2.48 / 1.08 | 1.51 / 1.07 |
+| P37 heads' mean percentile within their layer | 91% | 92% | 80% |
+
+- **Chosen by behaviour, confirmed in the weights.** The heads were picked by what restoring them does; their value-output
+  maps, read without running the model, pass "later" at 1.5-2.1x a random direction while random heads in the same layers
+  sit at about 1.0x. For "now" the relay heads are no better than random (slightly below). So they are not general
+  broadcast hubs that amplify any lens direction: they are tuned to "later".
+- **Strongest near the push.** The most selective heads sit in the first layers after the push (Qwen L10H6 2.77x,
+  SmolLM2 L8H13 4.58x, OLMo L6H0 2.21x); several high-ranked deep heads are near 1.0x (Qwen L19H6, L24H2; OLMo L15H12,
+  L15H8). Two readings, not yet separated: the direct path is least accurate far from the push (the pushed vector is
+  still in the residual stream, but other layers have added to it), or the deep heads matter through *where they look*.
+- **How this squares with Qwen's 62% / 61% (P37c).** The weights say these heads pass "later" and not "now". The later
+  push's immediate bleed in Qwen travels through the same heads because a head at p also reads p. Same channel, both
+  horizons; the channel is tuned to the "later" direction.
+- Not measured yet: whether the heads keep **which word** went in (gain without identity could blur foam into stone,
+  Sol), and **where they look** (attention to the pushed position at lags 5-16, and key gain on "later", Neon).
 
 ## Next tests on the same lenses: `nextlens.py` (P35-P38, pre-registered Dec 8 2026, before any run)
 
